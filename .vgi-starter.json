@@ -12,5 +12,8 @@
   "optional_files": [
     ".github/workflows/nightly.yml",
     ".github/dependabot.yml"
-  ]
+  ],
+  "name": "home_assistant",
+  "repo": "your-org/vgi-home-assistant",
+  "initialized": "2026-12-02"
 }

@@ -8,16 +8,16 @@
   </a>
 </p>
 
-<h1 align="center">VGI Starter Worker — Python</h1>
+<h1 align="center">VGI HomeAssistant Worker — Python</h1>
 
 <p align="center">
-  <a href="https://github.com/Query-farm/vgi-starter-python/actions/workflows/ci.yml"><img src="https://github.com/Query-farm/vgi-starter-python/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/Query-farm/vgi-starter-python/releases/latest"><img src="https://img.shields.io/github/v/release/Query-farm/vgi-starter-python?sort=semver&color=45632F" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Query-farm/vgi-starter-python" alt="License"></a>
+  <a href="https://github.com/your-org/vgi-home-assistant/actions/workflows/ci.yml"><img src="https://github.com/your-org/vgi-home-assistant/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/your-org/vgi-home-assistant/releases/latest"><img src="https://img.shields.io/github/v/release/your-org/vgi-home-assistant?sort=semver&color=45632F" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/your-org/vgi-home-assistant" alt="License"></a>
   <a href="https://query.farm/vgi/"><img src="https://query.farm/media-kit/shields/vgi-worker.svg" alt="vgi worker: query.farm" height="20"></a>
 </p>
 
-<p align="center"><b>vgi-starter-python</b> · a <a href="https://query.farm/vgi/">VGI</a> worker for DuckDB, written in Python, by <a href="https://query.farm">Query.Farm</a></p>
+<p align="center"><b>vgi-home-assistant</b> · a <a href="https://query.farm/vgi/">VGI</a> worker for DuckDB, written in Python, by <a href="https://query.farm">Query.Farm</a></p>
 
 [VGI](https://query.farm/vgi) lets DuckDB call functions that live in a separate
 process: your code, in any language, exposed as ordinary SQL. This worker adds
@@ -38,30 +38,6 @@ three example functions that you rename and replace with your own:
   </a>
 </p>
 
-<!-- template-only:start -->
-## Use this template
-
-This repository is a **template**. Click **Use this template** on GitHub, or:
-
-```bash
-gh repo create my-org/weather-worker --template Query-farm/vgi-starter-python --private --clone
-cd weather-worker
-make init NAME=weather     # renames catalog, package, binary, env vars; removes this section
-make check                 # lint + tests over every transport + metadata score
-```
-
-Prefer to work with an AI coding agent? `make init` first, then hand it
-[AGENTS.md](AGENTS.md). See [Using with coding agents](#using-with-coding-agents).
-
-Starters exist for [Python](https://github.com/Query-farm/vgi-starter-python),
-[TypeScript](https://github.com/Query-farm/vgi-starter-typescript),
-[Go](https://github.com/Query-farm/vgi-starter-go),
-[Rust](https://github.com/Query-farm/vgi-starter-rust),
-[Java](https://github.com/Query-farm/vgi-starter-java) and
-[C#](https://github.com/Query-farm/vgi-starter-csharp). They are generated from
-[Query-farm/vgi-starters](https://github.com/Query-farm/vgi-starters); send
-changes there.
-<!-- template-only:end -->
 
 ## Quick start
 
@@ -83,7 +59,7 @@ SET allow_extension_repositories = 'allowed';
 CREATE EXTENSION REPOSITORY IF NOT EXISTS query_farm WITH PREFIX 'https://duckdb-extensions.query.farm';
 INSTALL vgi FROM query_farm;
 LOAD vgi FROM query_farm;
-ATTACH 'starter' (TYPE vgi, LOCATION '/abs/path/to/vgi-starter-python/.venv/bin/vgi-starter-worker');
+ATTACH 'home_assistant' (TYPE vgi, LOCATION '/abs/path/to/vgi-home-assistant/.venv/bin/vgi-home-assistant-worker');
 ```
 
 **Haybarn 2.0.1 or newer** (`uvx haybarn-cli`; Haybarn 2.0.0 loads an older `vgi` extension that
@@ -92,22 +68,22 @@ can't attach this worker):
 ```sql
 INSTALL vgi FROM community;
 LOAD vgi;
-ATTACH 'starter' (TYPE vgi, LOCATION '/abs/path/to/vgi-starter-python/.venv/bin/vgi-starter-worker');
+ATTACH 'home_assistant' (TYPE vgi, LOCATION '/abs/path/to/vgi-home-assistant/.venv/bin/vgi-home-assistant-worker');
 ```
 
 Now call the functions:
 
 ```sql
-SELECT starter.main.greet('Ada');                         -- Hi, Ada!
-SELECT starter.main.greet('Ada', 'formal');               -- Good day, Ada.
-SELECT * FROM starter.main.sequence_table(5, step := 2) ORDER BY n;
+SELECT home_assistant.main.greet('Ada');                         -- Hi, Ada!
+SELECT home_assistant.main.greet('Ada', 'formal');               -- Good day, Ada.
+SELECT * FROM home_assistant.main.sequence_table(5, step := 2) ORDER BY n;
 ```
 
 `fetch_items` pages through a REST API. Try it against the public demo API (25 fixed items):
 
 ```sql
 SELECT category, count(*) AS items, round(avg(price), 2) AS avg_price
-FROM starter.main.fetch_items('https://vgi-starter-api.query-farm.services/v1')
+FROM home_assistant.main.fetch_items('https://vgi-starter-api.query-farm.services/v1')
 GROUP BY category ORDER BY category;
 ```
 
@@ -120,20 +96,20 @@ Worker functions compose with everything else in DuckDB:
 
 ```sql
 -- Materialize an API into a local table.
-CREATE TABLE items AS SELECT * FROM starter.main.fetch_items('https://vgi-starter-api.query-farm.services/v1');
+CREATE TABLE items AS SELECT * FROM home_assistant.main.fetch_items('https://vgi-starter-api.query-farm.services/v1');
 
 -- Join it with local files.
 SELECT i.name, i.price, s.units
 FROM items i JOIN 'sales.parquet' s ON s.item_id = i.id;
 
 -- Call a scalar per row of another table.
-SELECT customer, starter.main.greet(customer, 'formal') FROM read_csv('customers.csv');
+SELECT customer, home_assistant.main.greet(customer, 'formal') FROM read_csv('customers.csv');
 ```
 
 ## Project layout
 
 ```
-src/starter_worker/
+src/home_assistant_worker/
   worker.py        # assembles the catalog; add new functions to FUNCTIONS
   meta.py          # catalog/schema metadata + helpers (object_tags, column)
   greet.py         # scalar example (overloads, ConstParam choices)
@@ -150,14 +126,14 @@ vgi-agent-tests.yaml  # private graders for the agent test tasks
 
 ## Adding a function
 
-1. Create `src/starter_worker/<name>.py`. Copy the closest example: `greet.py` for a
+1. Create `src/home_assistant_worker/<name>.py`. Copy the closest example: `greet.py` for a
    scalar, `sequence.py` for a generator, `fetch_items.py` for an API.
 2. Declare arguments with `Annotated[..., Param(...)]`/`ConstParam(...)` (scalars) or a
    frozen dataclass of `Annotated[..., Arg(...)]` (table functions). Use `Arg(0, ...)`
    for positional arguments and `Arg("name", default=...)` for named ones.
 3. Give the class a `class Meta` with `name`, `description`, `tags=object_tags(...)`
    and `examples`.
-4. Add the class to `FUNCTIONS` in `src/starter_worker/worker.py`.
+4. Add the class to `FUNCTIONS` in `src/home_assistant_worker/worker.py`.
 
 **Which kind of function?**
 
@@ -166,7 +142,7 @@ vgi-agent-tests.yaml  # private graders for the agent test tasks
 | compute one value per input row | a **scalar** function |
 | return a set of rows from arguments (an API, a file, a generator) | a **table** function |
 | transform or aggregate the rows of a query | a **table in-out** function or an **aggregate** |
-| expose a fixed dataset by name (`SELECT * FROM starter.main.t`) | a **catalog table** |
+| expose a fixed dataset by name (`SELECT * FROM home_assistant.main.t`) | a **catalog table** |
 | write data out to a file or service | `COPY … TO` with a copy function |
 | accept `INSERT` / `UPDATE` / `DELETE` | a catalog table with insert/update/delete functions |
 
@@ -192,19 +168,19 @@ in the vgi-python docs.
 when one exists, and from an environment variable otherwise:
 
 ```sql
-CREATE SECRET (TYPE starter_api, TOKEN 'your-token');      -- per session, never logged
+CREATE SECRET (TYPE home_assistant_api, TOKEN 'your-token');      -- per session, never logged
 ```
 
 ```bash
-STARTER_API_TOKEN=your-token make run-http                # for servers and containers
+HOME_ASSISTANT_API_TOKEN=your-token make run-http                # for servers and containers
 ```
 
 Try it: the demo API's `/v1/auth` endpoint needs the published token `demo-token`.
 
 ```sql
-SELECT count(*) FROM starter.main.fetch_items('https://vgi-starter-api.query-farm.services/v1/auth');   -- fails: HTTP 401
-CREATE SECRET (TYPE starter_api, TOKEN 'demo-token');
-SELECT count(*) FROM starter.main.fetch_items('https://vgi-starter-api.query-farm.services/v1/auth');   -- 25
+SELECT count(*) FROM home_assistant.main.fetch_items('https://vgi-starter-api.query-farm.services/v1/auth');   -- fails: HTTP 401
+CREATE SECRET (TYPE home_assistant_api, TOKEN 'demo-token');
+SELECT count(*) FROM home_assistant.main.fetch_items('https://vgi-starter-api.query-farm.services/v1/auth');   -- 25
 ```
 
 Never bake credentials into the image or the source. If a function can't run without
@@ -228,7 +204,7 @@ unexpected skip, so a broken transport can't hide behind a green run.
 offline.
 
 **Testing against real data:** put live tests in their own `.test` file that starts with
-`require-env STARTER_LIVE`. They run only when that variable is set. Add the skip reason
+`require-env HOME_ASSISTANT_LIVE`. They run only when that variable is set. Add the skip reason
 to `EXPECTED_SKIP_REASONS` in CI.
 
 ## Metadata and the quality score
@@ -263,7 +239,7 @@ Each report also states an **assurance level**: how much was actually verified.
   findings, record them with `vgi-lint lint --baseline vgi-lint-baseline --update-baseline`
   and set `baseline` in `vgi-lint.toml`. After that, only new findings fail.
 
-Metadata lives in `src/starter_worker/meta.py` and each function's `class Meta`.
+Metadata lives in `src/home_assistant_worker/meta.py` and each function's `class Meta`.
 
 ## Logging and debugging
 
@@ -281,11 +257,11 @@ The same binary serves stdio (DuckDB starts it locally) or HTTP (you host it):
 
 ```bash
 docker build -t weather-worker .
-docker run -p 8000:8000 -e STARTER_API_TOKEN=... weather-worker   # health: HEAD /health
+docker run -p 8000:8000 -e HOME_ASSISTANT_API_TOKEN=... weather-worker   # health: HEAD /health
 ```
 
 ```sql
-ATTACH 'starter' (TYPE vgi, LOCATION 'https://workers.example.com/starter');
+ATTACH 'home_assistant' (TYPE vgi, LOCATION 'https://workers.example.com/home_assistant');
 ```
 
 `docker run -i weather-worker stdio` serves stdio instead, for DuckDB on the same host.
@@ -303,7 +279,7 @@ Pass secrets with `-e` or your platform's secret manager.
 
 ## Releasing
 
-Push a tag like `v0.1.0`. The release workflow builds the wheel and sdist and attaches them to the GitHub release. VGI workers are not published to PyPI: users install straight from the repo with `uvx --from git+https://github.com/Query-farm/vgi-starter-python@v0.1.0 vgi-starter-worker`. Every artifact is signed with cosign and
+Push a tag like `v0.1.0`. The release workflow builds the wheel and sdist and attaches them to the GitHub release. VGI workers are not published to PyPI: users install straight from the repo with `uvx --from git+https://github.com/your-org/vgi-home-assistant@v0.1.0 vgi-home-assistant-worker`. Every artifact is signed with cosign and
 carries SLSA build provenance. `ci/check-version.sh` makes sure the tag matches the
 version in `pyproject.toml`.
 
@@ -315,7 +291,7 @@ recipe for adding a function, the metadata checklist and the sharp edges. A good
 prompt:
 
 > Read AGENTS.md. Replace `fetch_items` with `forecast(lat DOUBLE, lon DOUBLE)` that calls
-> the Open-Meteo API. Include full metadata, a mock-server test and a `STARTER_LIVE` test.
+> the Open-Meteo API. Include full metadata, a mock-server test and a `HOME_ASSISTANT_LIVE` test.
 > You're done when `make check` passes.
 
 ## Keeping up with the template

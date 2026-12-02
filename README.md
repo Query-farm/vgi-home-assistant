@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/Query-farm/vgi-home-assistant/actions/workflows/ci.yml"><img src="https://github.com/Query-farm/vgi-home-assistant/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://query.farm/products/orchard/connectors/home-assistant/"><img src="https://img.shields.io/badge/docs-Orchard-D9A441" alt="Documentation on Orchard"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-0BSD-blue" alt="License: 0BSD"></a>
   <a href="https://query.farm/vgi/"><img src="https://query.farm/media-kit/shields/vgi-worker.svg" alt="vgi worker: query.farm" height="20"></a>
 </p>
@@ -23,6 +24,15 @@ functions. You get live entity states, the entity, device, area, floor and label
 registries, recorder history, long-term statistics (energy), the logbook, calendars and
 the live event bus. Everything is read live and never cached. Actions that change the
 house (`call_service`, `fire_event`) are refused unless you attach with `allow_writes`.
+
+<p align="center">
+  <a href="https://query.farm/products/orchard/connectors/home-assistant/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://query.farm/media-kit/products/orchard/orchard-banner-dark.png">
+      <img src="https://query.farm/media-kit/products/orchard/orchard-banner-light.png" alt="Documentation and hosting on Orchard: every function and table with runnable examples; run it yourself or let Query.Farm host it" width="640">
+    </picture>
+  </a>
+</p>
 
 ## Quick start
 
@@ -98,7 +108,9 @@ Arguments that take entity ids accept one id, a comma-separated list, or globs s
 
 ## Documentation
 
-- [Reference](docs/reference.md): every table and function, configuration, more examples, and deployment (stdio, HTTP, Docker).
+- **[Orchard: Query Home Assistant States, History And Energy In DuckDB](https://query.farm/products/orchard/connectors/home-assistant/)**: every function and table, with examples you can run, and setup for each way to run the worker (release binary, signed Docker image, or your own server).
+- [Catalog reference](https://query.farm/products/orchard/connectors/home-assistant/#catalog): the full list of functions and tables with their arguments and columns.
+- [Reference in this repository](docs/reference.md): configuration, every table and function, more examples, and deployment (stdio, HTTP, Docker).
 - [What is VGI?](https://query.farm/vgi/): the protocol that connects workers like this one to DuckDB.
 
 <p align="center">

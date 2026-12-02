@@ -9,3 +9,6 @@ dist/
 build/
 *.egg-info/
 .DS_Store
+
+# vgi-lint local caches
+.vgi-*-cache.json

@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/Query-farm/vgi-home-assistant/actions/workflows/ci.yml"><img src="https://github.com/Query-farm/vgi-home-assistant/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/Query-farm/vgi-home-assistant/releases/latest"><img src="https://img.shields.io/github/v/release/Query-farm/vgi-home-assistant?sort=semver&color=45632F" alt="Latest release"></a>
   <a href="https://query.farm/products/orchard/connectors/home-assistant/"><img src="https://img.shields.io/badge/docs-Orchard-D9A441" alt="Documentation on Orchard"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-0BSD-blue" alt="License: 0BSD"></a>
   <a href="https://query.farm/vgi/"><img src="https://query.farm/media-kit/shields/vgi-worker.svg" alt="vgi worker: query.farm" height="20"></a>
@@ -49,7 +50,7 @@ LOAD vgi FROM query_farm;
 
 ATTACH 'home_assistant' AS home_assistant (
   TYPE vgi,
-  LOCATION 'uvx --from git+https://github.com/Query-farm/vgi-home-assistant vgi-home-assistant-worker',
+  LOCATION 'uvx --from git+https://github.com/Query-farm/vgi-home-assistant@v0.1.0 vgi-home-assistant-worker',
   url 'http://homeassistant.local:8123',
   token getenv('HA_TOKEN')
 );

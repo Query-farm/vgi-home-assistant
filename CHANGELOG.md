@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-02)
 
 Initial Home Assistant worker (from the VGI starter template 1.4.1).
 
@@ -11,5 +11,6 @@ Initial Home Assistant worker (from the VGI starter template 1.4.1).
 - `call_service`, `call_service_rows`, `fire_event`, refused unless `allow_writes`.
 - ATTACH options `url`, `token`, `verify_tls`, `timeout_seconds`, `allow_writes`, with
   `HA_*` environment fallbacks.
+- `error_log` parsed into time, level, logger and message; `config.writes_enabled`.
 
 Targets: vgi-python 0.55 · VGI protocol 3.4 · Haybarn 2.0.1rc3 · vgi-lint-check 2.x (unpinned)

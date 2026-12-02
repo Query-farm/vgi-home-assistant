@@ -1,0 +1,171 @@
+# name: test/sql/actions.test
+# description: call_service, call_service_rows and fire_event against a dedicated mock Home Assistant
+# group: [home_assistant]
+
+require vgi
+
+require-env HOME_ASSISTANT_WORKER
+
+require-env HOME_ASSISTANT_MOCK_WRITES_URL
+
+# JSON columns are VARCHAR; ->> comes from the json extension.
+statement ok
+LOAD json;
+
+# Pin the session time zone so timestamps print the same everywhere.
+statement ok
+INSTALL icu;
+
+statement ok
+LOAD icu;
+
+statement ok
+SET TimeZone = 'UTC';
+
+# ------------------------------------------------------ writes are off by default
+
+statement ok
+ATTACH 'home_assistant' AS ha_ro (TYPE vgi, LOCATION '{HOME_ASSISTANT_WORKER}', url '{HOME_ASSISTANT_MOCK_WRITES_URL}', token 'test-token');
+
+statement error
+SELECT * FROM ha_ro.main.call_service('light', 'turn_off', entity_id := 'light.kitchen_lights');
+----
+allow_writes
+
+statement error
+SELECT * FROM ha_ro.main.fire_event('vgi_test');
+----
+allow_writes
+
+statement error
+SELECT * FROM ha_ro.main.call_service_rows((SELECT 'light' AS domain, 'turn_off' AS service));
+----
+allow_writes
+
+# Nothing was sent: the kitchen light is still on.
+query T
+SELECT state FROM ha_ro.main.states WHERE entity_id = 'light.kitchen_lights';
+----
+on
+
+statement ok
+ATTACH 'home_assistant' AS ha_rw_false (TYPE vgi, LOCATION '{HOME_ASSISTANT_WORKER}', url '{HOME_ASSISTANT_MOCK_WRITES_URL}', token 'test-token', allow_writes false);
+
+statement error
+SELECT * FROM ha_rw_false.main.call_service('light', 'turn_off', entity_id := 'light.kitchen_lights');
+----
+allow_writes
+
+# ------------------------------------------------------------------ call_service
+
+statement ok
+ATTACH 'home_assistant' AS ha (TYPE vgi, LOCATION '{HOME_ASSISTANT_WORKER}', url '{HOME_ASSISTANT_MOCK_WRITES_URL}', token 'test-token', allow_writes true);
+
+query TTT
+SELECT entity_id, state, service_response FROM ha.main.call_service('light', 'turn_off', entity_id := 'light.kitchen_lights');
+----
+light.kitchen_lights	off	NULL
+
+# Already off: nothing changes, so no rows.
+query I
+SELECT count(*) FROM ha.main.call_service('light', 'turn_off', entity_id := 'light.kitchen_lights');
+----
+0
+
+# Several targets at once, with data.
+query TT
+SELECT entity_id, state FROM ha.main.call_service('light', 'turn_on',
+    entity_id := 'light.kitchen_lights, light.living_room_lamp', data := '{"brightness_pct": 40}') ORDER BY 1;
+----
+light.kitchen_lights	on
+light.living_room_lamp	on
+
+query T
+SELECT state FROM ha.main.states WHERE entity_id = 'light.living_room_lamp';
+----
+on
+
+# Actions that return data.
+query TT
+SELECT entity_id, service_response->>'$."weather.home".forecast[0].temperature'
+FROM ha.main.call_service('weather', 'get_forecasts', entity_id := 'weather.home', data := '{"type": "daily"}', return_response := true);
+----
+NULL	11.0
+
+statement error
+SELECT * FROM ha.main.call_service('light', 'explode', entity_id := 'light.kitchen_lights');
+----
+HTTP 400
+
+statement error
+SELECT * FROM ha.main.call_service('light', 'turn_on', data := 'not json');
+----
+must be a JSON object
+
+statement error
+SELECT * FROM ha.main.call_service('light', 'turn_on', data := '[1, 2]');
+----
+must be a JSON object
+
+statement error
+SELECT * FROM ha.main.call_service('Light!', 'turn_on');
+----
+<REGEX>:.*
+
+# ------------------------------------------------------------ call_service_rows
+
+# One result per input row; a failing row doesn't stop the others.
+query TTTTI
+SELECT service, entity_id, success, error IS NOT NULL, changed_states FROM ha.main.call_service_rows((
+    SELECT * FROM (VALUES
+        ('light', 'turn_off', 'light.kitchen_lights'),
+        ('light', 'explode', 'light.kitchen_lights'),
+        ('switch', 'turn_on', 'switch.coffee_maker'),
+        ('light', 'turn_off', 'light.living_room_lamp')
+    ) AS t(domain, service, entity_id)
+)) ORDER BY entity_id, service;
+----
+explode	light.kitchen_lights	false	true	0
+turn_off	light.kitchen_lights	true	false	1
+turn_off	light.living_room_lamp	true	false	1
+turn_on	switch.coffee_maker	true	false	1
+
+query TT
+SELECT entity_id, state FROM ha.main.states WHERE entity_id IN ('light.kitchen_lights', 'switch.coffee_maker') ORDER BY 1;
+----
+light.kitchen_lights	off
+switch.coffee_maker	on
+
+# Driven by a query over the live state: turn on every light that is off, with data.
+query TT
+SELECT entity_id, success FROM ha.main.call_service_rows((
+    SELECT 'light' AS domain, 'turn_on' AS service, entity_id, '{"brightness_pct": 10}' AS data
+    FROM ha.main.states WHERE domain = 'light' AND state = 'off'
+)) ORDER BY 1;
+----
+light.kitchen_lights	true
+light.living_room_lamp	true
+
+# Bad data in one row is reported, not raised.
+query TT
+SELECT success, error LIKE '%JSON object%' FROM ha.main.call_service_rows((
+    SELECT 'light' AS domain, 'turn_on' AS service, 'light.porch' AS entity_id, 'oops' AS data));
+----
+false	true
+
+statement error
+SELECT * FROM ha.main.call_service_rows((SELECT 'light' AS domain));
+----
+needs input columns domain and service
+
+# ------------------------------------------------------------------ fire_event
+
+query TT
+SELECT * FROM ha.main.fire_event('vgi_report_ready', data := '{"rows": 42}');
+----
+vgi_report_ready	Event vgi_report_ready fired.
+
+statement error
+SELECT * FROM ha.main.fire_event('bad event type!');
+----
+<REGEX>:.*

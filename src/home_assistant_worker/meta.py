@@ -1,12 +1,6 @@
-"""Discovery metadata: the one file to edit when you rename or extend the worker.
+"""Discovery metadata for the catalog, its schema and helpers shared by every object.
 
-DuckDB, coding agents and the ``vgi-lint`` metadata checker all read these
-tags. Keep every object documented and ``make lint`` stays at 100.
-
-* Catalog-level tags (title, license, author, links, long description) live in
-  ``CATALOG_TAGS`` below.
-* Every function and table carries ``object_tags(...)``: a title, a category
-  from ``SCHEMA_CATEGORIES``, search keywords, and LLM- and human-facing docs.
+DuckDB, coding agents and the ``vgi-lint`` metadata checker all read these tags.
 """
 
 from __future__ import annotations
@@ -20,13 +14,26 @@ CATALOG_NAME = "home_assistant"
 
 SOURCE_URL = "https://github.com/your-org/vgi-home-assistant"
 
-# Categories group functions in docs and agent tools. Every object's
-# ``vgi.category`` must name one of these.
+# Every object's ``vgi.category`` must name one of these.
 SCHEMA_CATEGORIES = [
-    {"name": "text", "title": "Text", "description": "Functions that build or transform strings."},
-    {"name": "generators", "title": "Generators", "description": "Table functions that generate rows."},
-    {"name": "api", "title": "REST APIs", "description": "Table functions that read from HTTP APIs."},
+    {"name": "tables", "title": "Live state & registries", "description": "Entities, devices, areas and more."},
+    {"name": "history", "title": "History & statistics", "description": "The recorder: past states and aggregates."},
+    {"name": "live", "title": "Calendars & events", "description": "Calendar events and the live event bus."},
+    {"name": "templates", "title": "Lookups & templates", "description": "Scalars for states and Jinja2 templates."},
+    {"name": "actions", "title": "Actions (writes)", "description": "Perform actions and fire events."},
+    {"name": "views", "title": "Views", "description": "Ready-made joins of the registries."},
 ]
+
+# Arrow/DuckDB type names for result column docs.
+_TYPE_NAMES = {
+    pa.string(): "VARCHAR",
+    pa.float64(): "DOUBLE",
+    pa.int32(): "INTEGER",
+    pa.int64(): "BIGINT",
+    pa.bool_(): "BOOLEAN",
+    pa.timestamp("us", tz="UTC"): "TIMESTAMP WITH TIME ZONE",
+    pa.list_(pa.string()): "VARCHAR[]",
+}
 
 
 def keywords_array(keywords: str) -> str:
@@ -39,6 +46,7 @@ def object_tags(*, title: str, category: str, keywords: str, doc_llm: str, doc_m
     if category not in {c["name"] for c in SCHEMA_CATEGORIES}:
         raise ValueError(f"unknown category {category!r}; add it to SCHEMA_CATEGORIES")
     return {
+        "domain": "home automation",
         "vgi.title": title,
         "vgi.category": category,
         "vgi.keywords": keywords_array(keywords),
@@ -52,94 +60,135 @@ def column(name: str, type_: pa.DataType, comment: str, *, nullable: bool = True
     return pa.field(name, type_, nullable=nullable, metadata={b"comment": comment.encode()})
 
 
+def json_column(name: str, comment: str) -> pa.Field[Any]:
+    """Build a VARCHAR column holding JSON text; DuckDB's ``->>``/``json_extract`` read it directly."""
+    return column(name, pa.string(), f"{comment} JSON text: read fields with ->> '$.field' or cast ::JSON.")
+
+
+def result_columns(fields: list[pa.Field[Any]]) -> str:
+    """Build the ``vgi.result_columns_schema`` tag for a table function's output."""
+    return json.dumps(
+        [
+            {
+                "name": f.name,
+                "type": _TYPE_NAMES.get(f.type, str(f.type).upper()),
+                "description": (f.metadata or {}).get(b"comment", b"").decode(),
+            }
+            for f in fields
+        ]
+    )
+
+
 CATALOG_DOC_LLM = (
-    "An example VGI worker generated from the Query.Farm starter template. It shows the three "
-    "shapes most workers need: a vectorized scalar function with an overload, a deterministic "
-    "table function with a named default argument, and a table function that pages through a REST "
-    "API with retries and an optional bearer token taken from a DuckDB secret or an environment "
-    "variable. Replace them with your own functions; keep the metadata complete so agents can "
-    "discover and call them."
+    "Query a Home Assistant smart home with SQL. Three kinds of data are available. Live data is read "
+    "from Home Assistant on every query: the current state of every entity and the registries that "
+    "describe entities, devices, areas, floors and labels, joined for you in the entity_details view. "
+    "Recorded data comes from the recorder: raw state history (kept about 10 days by default), "
+    "long-term statistics (kept forever; use them for energy and anything older) and the logbook, "
+    "which also says what caused each change. Actions change the house and are disabled unless the "
+    "catalog was attached with allow_writes. Arguments that take entity ids accept one id, a "
+    "comma-separated list or glob patterns such as 'sensor.*_temperature'. JSON columns are `VARCHAR` "
+    "text: read fields with ->> '$.field'. Times are `TIMESTAMP WITH TIME ZONE`."
 )
 
 CATALOG_DOC_MD = (
-    "# VGI home_assistant worker\n\n"
-    "**An example [VGI](https://query.farm/vgi) worker that brings custom functions into DuckDB "
-    "SQL.** It was generated from the Query.Farm starter template and is meant to be renamed and "
-    "rewritten: every function here demonstrates one pattern you will reuse, from vectorized "
-    "scalars and streaming table functions to a REST API reader that retries politely and reads "
-    "a bearer token from a DuckDB secret or the environment.\n\n"
-    "The worker speaks [Apache Arrow](https://arrow.apache.org/) to [DuckDB](https://duckdb.org/) "
-    "over stdin/stdout, a Unix socket, or HTTP, so the same code runs as a local subprocess or a "
-    "hosted service. See the "
-    "[VGI documentation](https://query.farm/vgi/docs/) to learn more."
+    "# Home Assistant for DuckDB\n\n"
+    "**Query your [Home Assistant](https://www.home-assistant.io) instance with SQL.** Live entity "
+    "states, the entity, device, area, floor and label registries, recorder history, long-term "
+    "statistics, the logbook, calendars and the live event bus, as DuckDB tables and functions you "
+    "can join with each other or with any other data.\n\n"
+    "Attach it with the `url` of your instance and a long-lived access `token` (create one under your "
+    "profile, Security tab), or set `HA_URL` and `HA_TOKEN` for the worker. Actions that change the "
+    "house are off unless you attach with `allow_writes true`."
 )
 
-# The catalog comment is the one-line description directories show: one plain
-# paragraph, no Markdown, no function list. The long overview is CATALOG_DOC_MD.
+# The catalog comment is the one-line description directories show.
 CATALOG_COMMENT = (
-    "An example VGI worker from the Query.Farm starter template that adds a greeting scalar, a "
-    "sequence generator and a paginated REST API reader to DuckDB SQL. Rename it and replace them "
-    "with your own functions."
+    "Query a Home Assistant smart home from DuckDB: live entity states, device and area registries, "
+    "recorder history, long-term statistics, logbook, calendars and events, plus optional actions."
 )
 
-SCHEMA_COMMENT = (
-    "The starter template's example functions, one per common worker pattern: a scalar, a table "
-    "function and a REST API reader."
-)
+SCHEMA_COMMENT = "Home Assistant's live state, registries, recorder history and actions."
 
 SCHEMA_DOC_LLM = (
-    "The `main` schema holds the starter template's example functions, one per common worker "
-    "pattern. `greet(name)` and `greet(name, style)` are vectorized scalars: use them inside a "
-    "projection or predicate, one result per row; `style` is a constant that must be 'casual' or "
-    "'formal'. `sequence_table(count, step := 1)` is a deterministic table function that returns "
-    "`count` rows of `(n, squared)`; use it for demos, tests, and as a template for generators. "
-    "`fetch_items(base_url, page_size := 100)` reads every item from a paginated JSON REST API as "
-    "`(id, name, category, price)` rows, streaming one page per batch, retrying rate-limited "
-    "requests, and authenticating with a `home_assistant_api` DuckDB secret or the `HOME_ASSISTANT_API_TOKEN` "
-    "environment variable. Scalars cannot take named arguments; table functions can."
+    "Everything this worker exposes lives in `main`. Use the tables for what is true now (they are read "
+    "live, nothing is cached), the history functions for what happened, and the actions only when the "
+    "user explicitly asks to change something in the house. Prefer entity_details whenever a question "
+    "mentions rooms, floors, devices or manufacturers: it already resolves an entity's area through its "
+    "device the way the Home Assistant UI does. For numbers, use state_numeric rather than casting state."
 )
 
 SCHEMA_DOC_MD = (
     "## main\n\n"
-    "The starter template's example functions, one per common worker pattern.\n\n"
-    "- **Scalars** answer one question per row and slot into a projection or predicate.\n"
-    "- **Table functions** return sets of rows, streamed to DuckDB in Arrow batches.\n"
-    "- **REST readers** page through an HTTP API and authenticate with a DuckDB secret."
+    "Live tables are read from Home Assistant on every query, so they always reflect the current state "
+    "of the house.\n\n"
+    "History functions read the recorder: raw state changes for recent days, long-term statistics for "
+    "energy and anything older, and the logbook for what caused each change.\n\n"
+    "Actions perform Home Assistant actions (services) and fire events. They need `allow_writes`."
 )
 
 AGENT_TEST_TASKS = [
-    {"name": "formal_greeting", "prompt": "Using the home_assistant worker, greet the name 'Grace' formally."},
+    {"name": "lights_on", "prompt": "Using the home_assistant catalog, how many lights are on right now?"},
     {
-        "name": "sum_of_squares",
-        "prompt": "Using the home_assistant worker, what is the sum of the squared column for the first 10 rows "
-        "of the sequence with the default step?",
+        "name": "entities_per_domain",
+        "prompt": "In Home Assistant, which entity domain has the most entities, and how many does it have?",
     },
     {
-        "name": "stepped_sequence",
-        "prompt": "List the n values of a 4-row sequence that steps by 5, in ascending order.",
+        "name": "entities_in_area",
+        "prompt": "Which Home Assistant entities are in the area named 'Living Room'? List their entity ids.",
     },
     {
-        "name": "items_per_category",
-        "prompt": (
-            "The items API is running at https://vgi-starter-api.query-farm.services/v1. "
-            "How many items does it have in each category?"
-        ),
+        "name": "temperature_history",
+        "prompt": "What was the highest outside temperature (sensor.outside_temperature) in the last 24 hours?",
+    },
+    {"name": "signify_devices", "prompt": "How many devices made by Signify are registered in Home Assistant?"},
+    {"name": "ground_floor_areas", "prompt": "Which areas are on the floor named 'Ground Floor'?"},
+    {"name": "labelled_entities", "prompt": "Which entities carry the label named 'Energy hog'?"},
+    {"name": "broken_integrations", "prompt": "Which configured integrations are not loaded, and why?"},
+    {"name": "light_actions", "prompt": "Which actions (services) can be performed on lights?"},
+    {"name": "ha_version", "prompt": "Which version of Home Assistant is running, and in which time zone?"},
+    {"name": "upcoming_events", "prompt": "How many events does each calendar have in the next 7 days?"},
+    {
+        "name": "busiest_event_type",
+        "prompt": "Which event type on the Home Assistant event bus has the most listeners?",
+    },
+    {
+        "name": "live_state_changes",
+        "prompt": "Watch the live event bus for two seconds. How many state_changed events fired?",
+    },
+    {"name": "log_errors", "prompt": "How many ERROR lines are in the Home Assistant log?"},
+    {"name": "automation_activity", "prompt": "Which automation caused the most logbook entries in the last 24 hours?"},
+    {
+        "name": "daily_energy",
+        "prompt": "Using long-term statistics, how much energy (kWh) did the energy meter use yesterday?",
+    },
+    {"name": "template_sun", "prompt": "Use a Home Assistant template to get the state of sun.sun."},
+    {
+        "name": "thermostat_lookup",
+        "prompt": "What is the current state of climate.thermostat and its target temperature attribute?",
+    },
+    {"name": "coffee_off", "prompt": "Turn off the coffee maker (switch.coffee_maker)."},
+    {"name": "all_lights_off", "prompt": "Turn off every light that is on, and report which ones succeeded."},
+    {
+        "name": "fire_report_event",
+        "prompt": "Fire a Home Assistant event of type 'vgi_report_ready' with data {\"rows\": 3}.",
     },
 ]
 
 CATALOG_TAGS = {
-    "vgi.title": "VGI HomeAssistant Worker",
-    "vgi.subtitle": "Example DuckDB functions to rename and replace: a scalar, a table function and a REST API reader.",
+    "vgi.title": "Home Assistant Data",
+    "vgi.subtitle": "Your smart home's states, registries, history, statistics and actions as DuckDB SQL.",
     "vgi.doc_llm": CATALOG_DOC_LLM,
     "vgi.doc_md": CATALOG_DOC_MD,
     "vgi.source_url": SOURCE_URL,
-    "vgi.icon_url": "https://query.farm/media-kit/products/vgi/vgi-logo.png",
+    "vgi.icon_url": "https://brands.home-assistant.io/homeassistant/icon.png",
     "vgi.license": "0BSD",
     "vgi.author": "Query.Farm",
     "vgi.copyright": "Copyright 2026 Query.Farm LLC",
-    "vgi.keywords": keywords_array("vgi, duckdb, starter template, example worker, rest api, table function"),
+    "vgi.keywords": keywords_array(
+        "home assistant, smart home, home automation, iot, sensors, energy, history, statistics, duckdb"
+    ),
     "vgi.support_contact": f"{SOURCE_URL}/issues",
     "vgi.support_policy_url": f"{SOURCE_URL}#support",
-    # Public analyst tasks for `vgi-lint simulate`; private graders live in vgi-agent-tests.yaml.
     "vgi.agent_test_tasks": json.dumps(AGENT_TEST_TASKS),
 }

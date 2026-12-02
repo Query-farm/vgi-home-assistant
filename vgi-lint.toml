@@ -15,7 +15,10 @@ fail_on = "warning"
 #   timing            slow or flaky because of the environment, not the metadata
 #   tooling-bug       the linter is wrong; report it upstream
 ignore = [
-  # { code = "VGI146", kind = "domain-exemption", reason = "every entry point needs a key" },
+  { code = "VGI808", kind = "domain-exemption", reason = "registry references (device_id, area_id, floor_id) cannot be declared: the SDK accepts only ENFORCED+ALL_ROWS constraints, and each registry table is a separate live read that may race a rename or removal in Home Assistant" },
+  { code = "VGI809", kind = "domain-exemption", reason = "same as VGI808: entity_id is shared by states/entities/calendars, but states also holds entities missing from the registry, so no foreign key holds" },
+  { code = "VGI144", kind = "domain-exemption", reason = "config and error_log mirror Home Assistant's own names (/api/config, /api/error_log); pluralizing them would read wrong" },
+  { code = "VGI807", kind = "domain-exemption", reason = "config is a single-row description of the instance; it has no identifying column" },
 ]
 
 # Adopting the gate on a worker that already has findings? Record them once with

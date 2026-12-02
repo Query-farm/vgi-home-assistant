@@ -1,0 +1,106 @@
+# name: test/sql/live.test
+# description: Read-only smoke test against a real Home Assistant (make test-live HA_URL=... HA_TOKEN=...)
+# group: [home_assistant]
+#
+# Assertions hold on any instance: nothing here depends on which devices you have,
+# and nothing is written.
+
+require vgi
+
+require-env HOME_ASSISTANT_WORKER
+
+require-env HOME_ASSISTANT_LIVE_URL
+
+require-env HOME_ASSISTANT_LIVE_TOKEN
+
+statement ok
+LOAD json;
+
+statement ok
+INSTALL icu;
+
+statement ok
+LOAD icu;
+
+statement ok
+ATTACH 'home_assistant' AS live (TYPE vgi, LOCATION '{HOME_ASSISTANT_WORKER}', url '{HOME_ASSISTANT_LIVE_URL}', token '{HOME_ASSISTANT_LIVE_TOKEN}');
+
+query T
+SELECT count(*) = 1 AND bool_and(regexp_matches(version, '^\d{4}\.\d+')) FROM live.main.config;
+----
+true
+
+# zone.home always exists.
+query T
+SELECT count(*) > 0 AND count(*) = count(DISTINCT entity_id) AND bool_or(entity_id = 'zone.home') FROM live.main.states;
+----
+true
+
+query T
+SELECT (SELECT count(*) FROM live.main.entity_details) = (SELECT count(*) FROM live.main.states);
+----
+true
+
+statement ok
+SELECT count(*) FROM live.main.entities;
+
+statement ok
+SELECT count(*) FROM live.main.devices;
+
+statement ok
+SELECT count(*) FROM live.main.areas;
+
+statement ok
+SELECT count(*) FROM live.main.floors;
+
+statement ok
+SELECT count(*) FROM live.main.labels;
+
+query T
+SELECT count(*) > 0 FROM live.main.integrations;
+----
+true
+
+query T
+SELECT count(*) > 0 FROM live.main.services WHERE domain = 'homeassistant';
+----
+true
+
+statement ok
+SELECT count(*) FROM live.main.calendars;
+
+query T
+SELECT count(*) > 0 FROM live.main.event_types WHERE event_type = 'state_changed';
+----
+true
+
+statement ok
+SELECT count(*) FROM live.main.statistic_ids;
+
+# The first history row is the state in effect at start_time, so there is always one.
+query T
+SELECT count(*) >= 1 FROM live.main.history('zone.home');
+----
+true
+
+statement ok
+SELECT count(*) FROM live.main.logbook(start_time := now() - INTERVAL 1 HOUR);
+
+statement ok
+SELECT count(*) FROM live.main.statistics('sensor.*', period := 'day');
+
+statement ok
+SELECT count(*) FROM live.main.calendar_events('calendar.*');
+
+statement ok
+SELECT count(*) FROM live.main.events(duration_seconds := 1);
+
+query TT
+SELECT live.main.render_template('{{ 20 + 22 }}'), live.main.entity_state('zone.home') IS NOT NULL;
+----
+42	true
+
+statement error
+SELECT * FROM live.main.call_service('homeassistant', 'check_config');
+----
+allow_writes

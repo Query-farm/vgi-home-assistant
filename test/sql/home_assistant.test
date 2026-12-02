@@ -1,148 +1,475 @@
 # name: test/sql/home_assistant.test
-# description: SQL-level tests for the home_assistant worker, run through DuckDB by ci/run-integration.sh
+# description: Read-only SQL tests for the home_assistant worker against the mock Home Assistant (test/mock_ha)
 # group: [home_assistant]
-# managed-by: vgi-starters (edit upstream in shared/, then run tools/render.py)
 
 require vgi
 
 require-env HOME_ASSISTANT_WORKER
 
-require-env HOME_ASSISTANT_MOCK_API
+require-env HOME_ASSISTANT_MOCK_URL
 
-require-env HOME_ASSISTANT_MOCK_API_AUTH
+# JSON columns are VARCHAR; ->> comes from the json extension.
+statement ok
+LOAD json;
+
+# Pin the session time zone so timestamps print the same everywhere.
+statement ok
+INSTALL icu;
 
 statement ok
-ATTACH 'home_assistant' (TYPE vgi, LOCATION '{HOME_ASSISTANT_WORKER}');
+LOAD icu;
 
-# ---------------------------------------------------------------- greet (scalar)
+statement ok
+SET TimeZone = 'UTC';
+
+statement ok
+ATTACH 'home_assistant' (TYPE vgi, LOCATION '{HOME_ASSISTANT_WORKER}', url '{HOME_ASSISTANT_MOCK_URL}', token 'test-token');
+
+# ------------------------------------------------------------------ discovery
 
 query T
-SELECT home_assistant.main.greet('Ada');
+SELECT table_name FROM information_schema.tables WHERE table_catalog = 'home_assistant' ORDER BY 1;
 ----
-Hi, Ada!
+areas
+calendars
+config
+devices
+entities
+entity_details
+error_log
+event_types
+floors
+integrations
+labels
+services
+states
+statistic_ids
 
 query T
-SELECT home_assistant.main.greet('Ada', 'formal');
+SELECT function_name FROM duckdb_functions() WHERE database_name = 'home_assistant' GROUP BY 1 ORDER BY 1;
 ----
-Good day, Ada.
+calendar_events
+call_service
+call_service_rows
+entity_attribute
+entity_state
+events
+fire_event
+history
+logbook
+render_template
+statistics
 
-# NULL in, NULL out.
-query T
-SELECT home_assistant.main.greet(NULL);
-----
-NULL
-
-# Works over a whole column, one result per row.
-query T
-SELECT home_assistant.main.greet(name) FROM (VALUES ('Ada'), ('Grace'), (NULL)) AS t(name) ORDER BY ALL NULLS LAST;
-----
-Hi, Ada!
-Hi, Grace!
-NULL
-
-# `style` is constrained to 'casual' | 'formal' and checked when the query is bound.
-# (No expected message: each SDK words constraint errors its own way.)
-statement error
-SELECT home_assistant.main.greet('Ada', 'loud');
-----
-<REGEX>:.*
-
-# ------------------------------------------------------ sequence_table (table fn)
-
-query II
-SELECT n, squared FROM home_assistant.main.sequence_table(4) ORDER BY n;
-----
-0	0
-1	1
-2	4
-3	9
-
-# Named argument with a default.
-query I
-SELECT n FROM home_assistant.main.sequence_table(3, step := 5) ORDER BY n;
-----
-0
-5
-10
-
-# Larger than one batch: the cursor must carry across process calls.
-query II
-SELECT count(*), max(n) FROM home_assistant.main.sequence_table(25000);
-----
-25000	24999
-
-query I
-SELECT count(*) FROM home_assistant.main.sequence_table(0);
-----
-0
-
-# count is constrained to [0, 1000000].
-statement error
-SELECT * FROM home_assistant.main.sequence_table(-1);
-----
-<REGEX>:.*
-
-# Named arguments are constrained too: step >= 1.
-statement error
-SELECT * FROM home_assistant.main.sequence_table(3, step := 0);
-----
-<REGEX>:.*
-
-# ------------------------------------------------- fetch_items (REST table fn)
-
-query IIT
-SELECT count(*), sum(id), min(name) FROM home_assistant.main.fetch_items('{HOME_ASSISTANT_MOCK_API}', page_size := 4);
-----
-25	325	item-01
+# ---------------------------------------------------------------------- states
 
 query TI
-SELECT category, count(*) FROM home_assistant.main.fetch_items('{HOME_ASSISTANT_MOCK_API}') GROUP BY category ORDER BY category;
+SELECT domain, count(*) FROM home_assistant.main.states GROUP BY domain ORDER BY count(*) DESC, domain;
 ----
-hardware	8
-service	8
-software	9
+sensor	5
+light	3
+automation	1
+binary_sensor	1
+calendar	1
+climate	1
+person	1
+sun	1
+switch	1
+weather	1
 
-# The harness runs HOME_ASSISTANT_MOCK_API with MOCK_API_FLAKY=1: every page answers
-# 429 + Retry-After once, so every query above also exercised the retry path.
+# state_numeric parses numbers and leaves 'unknown'/'unavailable'/'on' as NULL.
+query TTRT
+SELECT entity_id, state, state_numeric, unit_of_measurement FROM home_assistant.main.states
+WHERE entity_id IN ('sensor.outside_temperature', 'sensor.phone_battery', 'light.porch') ORDER BY 1;
+----
+light.porch	unavailable	NULL	NULL
+sensor.outside_temperature	12.5	12.5	°C
+sensor.phone_battery	unknown	NULL	%
 
-# HOME_ASSISTANT_MOCK_API_AUTH requires a bearer token ('test-token'). Every language's
-# fetch_items must put the HTTP status code in its error message.
+# attributes is JSON text.
+query TT
+SELECT attributes->>'$.brightness', (attributes::JSON)->>'$.friendly_name' FROM home_assistant.main.states WHERE entity_id = 'light.kitchen_lights';
+----
+180	Kitchen Lights
+
+query TTT
+SELECT object_id, last_changed, context_id FROM home_assistant.main.states WHERE entity_id = 'sun.sun';
+----
+sun	2026-01-01 00:00:00+00	01JCTX00000000000000000000
+
+# ------------------------------------------------------------------ registries
+
+query IIT
+SELECT count(*), count(*) FILTER (disabled_by IS NOT NULL), string_agg(DISTINCT platform, ',' ORDER BY platform) FROM home_assistant.main.entities;
+----
+11	1	hue,met,shelly,zha
+
+query TTT
+SELECT entity_id, name, labels FROM home_assistant.main.entities WHERE list_contains(labels, 'energy_hog') ORDER BY 1;
+----
+light.kitchen_lights	NULL	[energy_hog]
+switch.coffee_maker	NULL	[energy_hog]
+
+query TTTTT
+SELECT id, display_name, manufacturer, area_id, via_device_id FROM home_assistant.main.devices WHERE manufacturer = 'Signify' ORDER BY 1;
+----
+dev-hue-bridge	Hue Bridge	Signify	NULL	NULL
+dev-hue-kitchen	Kitchen Ceiling	Signify	kitchen	dev-hue-bridge
+dev-hue-lamp	Hue Lamp	Signify	living_room	dev-hue-bridge
+
+query TTTT
+SELECT area_id, name, floor_id, aliases FROM home_assistant.main.areas ORDER BY 1;
+----
+garden	Garden	NULL	[]
+hallway	Hallway	first	[]
+kitchen	Kitchen	ground	[cooking]
+living_room	Living Room	ground	[]
+
+query TIT
+SELECT name, level, aliases FROM home_assistant.main.floors ORDER BY level;
+----
+Ground Floor	0	[]
+First Floor	1	[upstairs]
+
+query TTT
+SELECT label_id, name, color FROM home_assistant.main.labels ORDER BY 1;
+----
+energy_hog	Energy hog	red
+outdoor	Outdoor	green
+
+query TTT
+SELECT domain, state, reason FROM home_assistant.main.integrations WHERE state <> 'loaded';
+----
+nest	setup_retry	Unable to connect
+
+# ---------------------------------------------------- services, config and more
+
+query TTTT
+SELECT domain, service, field_names, response FROM home_assistant.main.services ORDER BY 1, 2;
+----
+homeassistant	check_config	[]	none
+homeassistant	update_entity	[entity_id]	optional
+light	toggle	[]	none
+light	turn_off	[transition]	none
+light	turn_on	[brightness_pct, transition]	none
+switch	turn_off	[]	none
+switch	turn_on	[]	none
+weather	get_forecasts	[type]	only
+
+query TTTRT
+SELECT version, time_zone, location_name, latitude, temperature_unit FROM home_assistant.main.config;
+----
+2026.11.3	Europe/Amsterdam	Mock Home	52.37	°C
+
+query TT
+SELECT * FROM home_assistant.main.calendars;
+----
+calendar.personal	Personal
+
+query TI
+SELECT * FROM home_assistant.main.event_types ORDER BY 1;
+----
+call_service	3
+state_changed	12
+
+query TTTTT
+SELECT statistic_id, unit_class, has_mean, has_sum, mean_type FROM home_assistant.main.statistic_ids ORDER BY 1;
+----
+sensor.energy_consumption	energy	false	true	none
+sensor.living_room_temperature	temperature	true	false	arithmetic
+sensor.outside_temperature	temperature	true	false	arithmetic
+
+query IT
+SELECT line_number, regexp_extract(line, '\] (.*)$', 1) FROM home_assistant.main.error_log WHERE line LIKE '%ERROR%';
+----
+2	Unable to connect
+
+# ------------------------------------------------------- entity_details (view)
+
+# Area comes from the entity, else from its device; floor follows the area.
+query TTTTT
+SELECT entity_id, area_name, floor_name, device_name, platform FROM home_assistant.main.entity_details
+WHERE entity_id IN ('light.kitchen_lights', 'light.porch', 'binary_sensor.hallway_motion', 'sun.sun') ORDER BY 1;
+----
+binary_sensor.hallway_motion	Hallway	First Floor	Motion Sensor	zha
+light.kitchen_lights	Kitchen	Ground Floor	Kitchen Ceiling	hue
+light.porch	Garden	NULL	Porch Bulb	zha
+sun.sun	NULL	NULL	NULL	NULL
+
+query TI
+SELECT area_name, count(*) FROM home_assistant.main.entity_details WHERE area_name IS NOT NULL GROUP BY 1 ORDER BY 1;
+----
+Garden	1
+Hallway	1
+Kitchen	3
+Living Room	3
+
+# The user's name wins over the friendly name.
+query T
+SELECT name FROM home_assistant.main.entity_details WHERE entity_id = 'sensor.energy_consumption';
+----
+Grid Energy
+
+# --------------------------------------------------------------------- history
+
+# The first row per entity is the state in effect at start_time.
+query TTRT
+SELECT entity_id, state, state_numeric, last_changed FROM home_assistant.main.history(
+    'sensor.outside_temperature, light.kitchen_lights',
+    start_time := TIMESTAMPTZ '2026-02-01 00:30:00+00', end_time := TIMESTAMPTZ '2026-02-01 07:00:00+00')
+ORDER BY entity_id, last_changed;
+----
+light.kitchen_lights	on	NULL	2026-02-01 00:30:00+00
+light.kitchen_lights	off	NULL	2026-02-01 06:00:00+00
+sensor.outside_temperature	10.0	10.0	2026-02-01 00:30:00+00
+sensor.outside_temperature	11.3	11.3	2026-02-01 01:00:00+00
+sensor.outside_temperature	12.5	12.5	2026-02-01 02:00:00+00
+sensor.outside_temperature	13.5	13.5	2026-02-01 03:00:00+00
+sensor.outside_temperature	14.3	14.3	2026-02-01 04:00:00+00
+sensor.outside_temperature	14.8	14.8	2026-02-01 05:00:00+00
+sensor.outside_temperature	15.0	15.0	2026-02-01 06:00:00+00
+
+# A week streams one day per batch; globs expand against current entities.
+query IIRR
+SELECT count(*), count(DISTINCT last_changed::DATE), min(state_numeric), max(state_numeric)
+FROM home_assistant.main.history('sensor.outside_*',
+    start_time := TIMESTAMPTZ '2026-02-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-02-08 00:00:00+00');
+----
+168	7	5.0	15.0
+
+query T
+SELECT DISTINCT entity_id FROM home_assistant.main.history('light.*',
+    start_time := TIMESTAMPTZ '2026-02-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-02-02 00:00:00+00');
+----
+light.kitchen_lights
+
+# A glob that matches nothing returns no rows.
+query I
+SELECT count(*) FROM home_assistant.main.history('vacuum.*', start_time := TIMESTAMPTZ '2026-02-01 00:00:00+00');
+----
+0
+
+# Before the recorder's data begins there is nothing.
+query I
+SELECT count(*) FROM home_assistant.main.history('sensor.outside_temperature',
+    start_time := TIMESTAMPTZ '2025-06-01 00:00:00+00', end_time := TIMESTAMPTZ '2025-06-02 00:00:00+00');
+----
+0
+
+query T
+SELECT DISTINCT attributes->>'$.unit_of_measurement' FROM home_assistant.main.history('sensor.outside_temperature',
+    start_time := TIMESTAMPTZ '2026-02-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-02-01 03:00:00+00', include_attributes := true);
+----
+°C
+
+# Plain TIMESTAMP and string arguments are accepted too.
+query I
+SELECT count(*) FROM home_assistant.main.history('sensor.outside_temperature',
+    start_time := '2026-02-01 00:00:00', end_time := TIMESTAMP '2026-02-01 03:00:00');
+----
+3
+
 statement error
-SELECT count(*) FROM home_assistant.main.fetch_items('{HOME_ASSISTANT_MOCK_API_AUTH}');
+SELECT * FROM home_assistant.main.history('sensor.outside_temperature',
+    start_time := TIMESTAMPTZ '2026-02-02 00:00:00+00', end_time := TIMESTAMPTZ '2026-02-01 00:00:00+00');
 ----
-401
+must be after start_time
 
-statement ok
-CREATE SECRET home_assistant_api_test (TYPE home_assistant_api, TOKEN 'test-token');
+statement error
+SELECT * FROM home_assistant.main.history(' , ');
+----
+entity_ids is empty
+
+# Default range (the last 24 hours) also works.
+query T
+SELECT count(*) > 0 FROM home_assistant.main.history('sensor.outside_temperature');
+----
+true
+
+# --------------------------------------------------------------------- logbook
+
+query TTTT
+SELECT "when", message, context_entity_id, context_user_id FROM home_assistant.main.logbook(
+    start_time := TIMESTAMPTZ '2026-02-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-02-01 13:00:00+00',
+    entity_ids := 'light.kitchen_lights') ORDER BY 1;
+----
+2026-02-01 00:00:00+00	turned on	automation.motion_light	NULL
+2026-02-01 06:00:00+00	turned off	NULL	user-ada
+2026-02-01 12:00:00+00	turned on	automation.motion_light	NULL
 
 query I
-SELECT count(*) FROM home_assistant.main.fetch_items('{HOME_ASSISTANT_MOCK_API_AUTH}', page_size := 25);
+SELECT count(*) FROM home_assistant.main.logbook(start_time := TIMESTAMPTZ '2026-02-01 00:00:00+00',
+    end_time := TIMESTAMPTZ '2026-02-04 00:00:00+00');
 ----
-25
+12
 
-# Several pages: the token must survive between batches (over HTTP each batch is a
-# separate request, so a token kept only in memory is lost after page 1).
 query I
-SELECT count(*) FROM home_assistant.main.fetch_items('{HOME_ASSISTANT_MOCK_API_AUTH}', page_size := 7);
+SELECT count(*) FROM home_assistant.main.logbook(start_time := TIMESTAMPTZ '2026-02-01 00:00:00+00', entity_ids := 'switch.*');
 ----
-25
+0
+
+# ------------------------------------------------------------------ statistics
+
+query TTRRRRR
+SELECT statistic_id, "start", mean, min, max, change, sum FROM home_assistant.main.statistics(
+    'sensor.outside_temperature, sensor.energy_consumption', period := 'day',
+    start_time := TIMESTAMPTZ '2026-02-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-02-03 00:00:00+00')
+ORDER BY 1, 2;
+----
+sensor.energy_consumption	2026-02-01 00:00:00+00	NULL	NULL	NULL	17.75	568.0
+sensor.energy_consumption	2026-02-02 00:00:00+00	NULL	NULL	NULL	17.75	585.75
+sensor.outside_temperature	2026-02-01 00:00:00+00	10.0	4.5	15.5	NULL	NULL
+sensor.outside_temperature	2026-02-02 00:00:00+00	10.0	4.5	15.5	NULL	NULL
+
+# Hourly over 40 days: two 31-day chunks, every hour present once.
+query II
+SELECT count(*), count(DISTINCT "start") FROM home_assistant.main.statistics('sensor.energy_consumption',
+    start_time := TIMESTAMPTZ '2026-02-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-03-13 00:00:00+00');
+----
+960	960
+
+query TI
+SELECT statistic_id, count(*) FROM home_assistant.main.statistics('sensor.*temperature', period := 'month',
+    start_time := TIMESTAMPTZ '2026-01-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-04-01 00:00:00+00')
+GROUP BY 1 ORDER BY 1;
+----
+sensor.outside_temperature	3
+
+statement error
+SELECT * FROM home_assistant.main.statistics('sensor.energy_consumption', period := 'fortnight');
+----
+<REGEX>:.*
+
+# -------------------------------------------------------------- calendar_events
+
+# All-day dates are midnight in Home Assistant's time zone (Europe/Amsterdam = UTC+1 in March).
+query TTTTT
+SELECT calendar, summary, start_time, end_time, all_day FROM home_assistant.main.calendar_events('calendar.*',
+    start_time := TIMESTAMPTZ '2026-03-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-04-01 00:00:00+00')
+ORDER BY start_time;
+----
+calendar.personal	Dentist	2026-03-10 08:00:00+00	2026-03-10 09:00:00+00	false
+calendar.personal	Standup	2026-03-11 08:30:00+00	2026-03-11 08:45:00+00	false
+calendar.personal	Holiday	2026-03-11 23:00:00+00	2026-03-13 23:00:00+00	true
+
+query TT
+SELECT summary, rrule FROM home_assistant.main.calendar_events('calendar.personal',
+    start_time := TIMESTAMPTZ '2026-03-11 00:00:00+00', end_time := TIMESTAMPTZ '2026-03-11 12:00:00+00') ORDER BY 1;
+----
+Standup	FREQ=DAILY
+
+query I
+SELECT count(*) FROM home_assistant.main.calendar_events('calendar.*',
+    start_time := TIMESTAMPTZ '2025-01-01 00:00:00+00', end_time := TIMESTAMPTZ '2025-01-02 00:00:00+00');
+----
+0
+
+# ---------------------------------------------------------------------- events
+
+query TI
+SELECT event_type, count(*) FROM home_assistant.main.events(duration_seconds := 1) GROUP BY 1 ORDER BY 1;
+----
+call_service	2
+state_changed	3
+
+query TTT
+SELECT entity_id, old_state, new_state FROM home_assistant.main.events(event_type := 'state_changed', duration_seconds := 1)
+ORDER BY time_fired;
+----
+sensor.outside_temperature	10	11
+sensor.outside_temperature	12	13
+sensor.outside_temperature	14	15
+
+query I
+SELECT count(*) FROM home_assistant.main.events(duration_seconds := 1, max_events := 2);
+----
+2
+
+statement error
+SELECT * FROM home_assistant.main.events(duration_seconds := 0);
+----
+<REGEX>:.*
+
+# --------------------------------------------------------------------- scalars
+
+query TTTT
+SELECT home_assistant.main.render_template('{{ states(''sun.sun'') }}'),
+       home_assistant.main.render_template('Elevation {{ state_attr(''sun.sun'', ''elevation'') }}'),
+       home_assistant.main.render_template('{{ area_name("light.kitchen_lights") }}'),
+       home_assistant.main.render_template(NULL);
+----
+above_horizon	Elevation 23.4	Kitchen	NULL
+
+# Over a column: one render per distinct template.
+query TT
+SELECT entity_id, home_assistant.main.render_template('{{ states(''' || entity_id || ''') }}')
+FROM home_assistant.main.states WHERE domain = 'light' ORDER BY 1;
+----
+light.kitchen_lights	on
+light.living_room_lamp	off
+light.porch	unavailable
+
+statement error
+SELECT home_assistant.main.render_template('{{ fail }}');
+----
+TemplateSyntaxError
+
+query TTTT
+SELECT home_assistant.main.entity_state('light.kitchen_lights'),
+       home_assistant.main.entity_state('light.does_not_exist'),
+       home_assistant.main.entity_state(NULL),
+       home_assistant.main.entity_attribute('climate.thermostat', 'hvac_modes');
+----
+on	NULL	NULL	["off","heat"]
+
+query TTT
+SELECT home_assistant.main.entity_attribute('sun.sun', 'elevation'),
+       home_assistant.main.entity_attribute('sun.sun', 'no_such_attribute'),
+       home_assistant.main.entity_attribute('light.kitchen_lights', 'color_mode');
+----
+23.4	NULL	brightness
+
+# More distinct entities than the per-entity threshold: one bulk read.
+query II
+SELECT count(*), count(home_assistant.main.entity_state(entity_id)) FROM home_assistant.main.states;
+----
+16	16
+
+# -------------------------------------------------------------- configuration
 
 statement ok
-DROP SECRET home_assistant_api_test;
-
-# base_url must be http(s).
-statement error
-SELECT * FROM home_assistant.main.fetch_items('ftp://example.com');
-----
-<REGEX>:.*
-
-# page_size is a named argument constrained to [1, 1000].
-statement error
-SELECT * FROM home_assistant.main.fetch_items('{HOME_ASSISTANT_MOCK_API}', page_size := 0);
-----
-<REGEX>:.*
+ATTACH 'home_assistant' AS ha_bad_token (TYPE vgi, LOCATION '{HOME_ASSISTANT_WORKER}', url '{HOME_ASSISTANT_MOCK_URL}', token 'wrong');
 
 statement error
-SELECT * FROM home_assistant.main.fetch_items('{HOME_ASSISTANT_MOCK_API}', page_size := 5000);
+SELECT count(*) FROM ha_bad_token.main.states;
 ----
-<REGEX>:.*
+HTTP 401
+
+statement error
+SELECT count(*) FROM ha_bad_token.main.entities;
+----
+rejected the access token
+
+statement ok
+ATTACH 'home_assistant' AS ha_no_url (TYPE vgi, LOCATION '{HOME_ASSISTANT_WORKER}');
+
+statement error
+SELECT count(*) FROM ha_no_url.main.states;
+----
+No Home Assistant URL
+
+statement ok
+ATTACH 'home_assistant' AS ha_bad_url (TYPE vgi, LOCATION '{HOME_ASSISTANT_WORKER}', url 'ftp://example.com', token 'x');
+
+statement error
+SELECT count(*) FROM ha_bad_url.main.states;
+----
+must start with http
+
+# A trailing /api on the URL is tolerated, and the catalog works under any alias.
+statement ok
+ATTACH 'home_assistant' AS my_house (TYPE vgi, LOCATION '{HOME_ASSISTANT_WORKER}', url '{HOME_ASSISTANT_MOCK_URL}/api/', token 'test-token');
+
+query I
+SELECT count(*) FROM my_house.main.entity_details WHERE area_name = 'Kitchen';
+----
+3

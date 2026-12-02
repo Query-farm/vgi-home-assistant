@@ -2,6 +2,14 @@
 
 ## 0.1.0 (unreleased)
 
-Initial worker generated from the VGI starter template.
+Initial Home Assistant worker (from the VGI starter template 1.4.1).
+
+- 13 live tables (states, registries, integrations, services, config, calendars, event types,
+  statistic ids, error log) and the `entity_details` view.
+- `history`, `logbook`, `statistics`, `calendar_events`, `events` table functions.
+- `render_template`, `entity_state`, `entity_attribute` scalars.
+- `call_service`, `call_service_rows`, `fire_event`, refused unless `allow_writes`.
+- ATTACH options `url`, `token`, `verify_tls`, `timeout_seconds`, `allow_writes`, with
+  `HA_*` environment fallbacks.
 
 Targets: vgi-python 0.55 · VGI protocol 3.4 · Haybarn 2.0.1rc3 · vgi-lint-check 2.x (unpinned)

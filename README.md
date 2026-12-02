@@ -1,56 +1,28 @@
-<!-- managed-by: vgi-starters (edit upstream in shared/README.md.tmpl, then run tools/render.py) -->
-<p align="center">
-  <a href="https://query.farm">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://query.farm/media-kit/logo/wordmark-dark.svg">
-      <img src="https://query.farm/media-kit/logo/wordmark-light.svg" alt="Query.Farm" width="300">
-    </picture>
-  </a>
-</p>
+# Home Assistant for DuckDB (VGI worker)
 
-<h1 align="center">VGI HomeAssistant Worker — Python</h1>
+Query your [Home Assistant](https://www.home-assistant.io) instance with SQL. This
+[VGI](https://query.farm/vgi) worker exposes live entity states, the entity / device / area /
+floor / label registries, recorder history, long-term statistics, the logbook, calendars and
+the live event bus as DuckDB tables and functions, and, when you opt in, lets SQL perform
+actions.
 
-<p align="center">
-  <a href="https://github.com/your-org/vgi-home-assistant/actions/workflows/ci.yml"><img src="https://github.com/your-org/vgi-home-assistant/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/your-org/vgi-home-assistant/releases/latest"><img src="https://img.shields.io/github/v/release/your-org/vgi-home-assistant?sort=semver&color=45632F" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/your-org/vgi-home-assistant" alt="License"></a>
-  <a href="https://query.farm/vgi/"><img src="https://query.farm/media-kit/shields/vgi-worker.svg" alt="vgi worker: query.farm" height="20"></a>
-</p>
-
-<p align="center"><b>vgi-home-assistant</b> · a <a href="https://query.farm/vgi/">VGI</a> worker for DuckDB, written in Python, by <a href="https://query.farm">Query.Farm</a></p>
-
-[VGI](https://query.farm/vgi) lets DuckDB call functions that live in a separate
-process: your code, in any language, exposed as ordinary SQL. This worker adds
-three example functions that you rename and replace with your own:
-
-| Function | Kind | Shows you how to |
-|---|---|---|
-| `greet(name)` / `greet(name, style)` | scalar | vectorize over a column, overload, constrain a constant |
-| `sequence_table(count, step := 1)` | table | stream rows in batches, take named arguments |
-| `fetch_items(base_url, page_size := 100)` | table | page through a REST API, retry, read a secret |
-
-<p align="center">
-  <a href="https://query.farm/products/orchard/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://query.farm/media-kit/products/orchard/orchard-banner-dark.png">
-      <img src="https://query.farm/media-kit/products/orchard/orchard-banner-light.png" alt="Documentation and hosting on Orchard: every function and table with runnable examples; run it yourself or let Query.Farm host it" width="640">
-    </picture>
-  </a>
-</p>
-
+```sql
+SELECT area_name, count(*) FILTER (state = 'on') AS lights_on
+FROM home_assistant.main.entity_details
+WHERE domain = 'light'
+GROUP BY area_name;
+```
 
 ## Quick start
 
-**Prerequisites:** Python 3.14+ and [uv](https://docs.astral.sh/uv/) (it runs the SQL
-test runner and the metadata checker).
+**Prerequisites:** Python 3.14+ and [uv](https://docs.astral.sh/uv/), a Home Assistant
+instance, and a long-lived access token (your profile in Home Assistant → **Security** →
+**Long-lived access tokens**).
 
 ```bash
 make build
+export HA_TOKEN=eyJ...   # the long-lived access token
 ```
-
-Then open DuckDB 2.0 or [Haybarn](https://query.farm/products/haybarn) and attach the
-worker. `LOCATION` is the command DuckDB runs to start it; use an absolute path,
-because a relative one resolves against DuckDB's working directory.
 
 **DuckDB 2.0:**
 
@@ -59,264 +31,208 @@ SET allow_extension_repositories = 'allowed';
 CREATE EXTENSION REPOSITORY IF NOT EXISTS query_farm WITH PREFIX 'https://duckdb-extensions.query.farm';
 INSTALL vgi FROM query_farm;
 LOAD vgi FROM query_farm;
-ATTACH 'home_assistant' (TYPE vgi, LOCATION '/abs/path/to/vgi-home-assistant/.venv/bin/vgi-home-assistant-worker');
+
+ATTACH 'home_assistant' (TYPE vgi,
+    LOCATION '/abs/path/to/vgi-home-assistant/.venv/bin/vgi-home-assistant-worker',
+    url 'http://homeassistant.local:8123',
+    token getenv('HA_TOKEN'));
 ```
 
-**Haybarn 2.0.1 or newer** (`uvx haybarn-cli`; Haybarn 2.0.0 loads an older `vgi` extension that
-can't attach this worker):
+**Haybarn 2.0.1 or newer:** `INSTALL vgi FROM community; LOAD vgi;` then the same `ATTACH`.
+
+`LOCATION` is the command DuckDB runs; use an absolute path. `getenv()` keeps the token out
+of your SQL text, and the `vgi` extension redacts it from `duckdb_databases()` and logs.
+
+To attach under another name, or to attach several houses at once, use `AS`:
 
 ```sql
-INSTALL vgi FROM community;
-LOAD vgi;
-ATTACH 'home_assistant' (TYPE vgi, LOCATION '/abs/path/to/vgi-home-assistant/.venv/bin/vgi-home-assistant-worker');
+ATTACH 'home_assistant' AS cabin (TYPE vgi, LOCATION '...', url 'https://cabin.example.com', token getenv('CABIN_TOKEN'));
 ```
 
-Now call the functions:
+## Configuration
 
-```sql
-SELECT home_assistant.main.greet('Ada');                         -- Hi, Ada!
-SELECT home_assistant.main.greet('Ada', 'formal');               -- Good day, Ada.
-SELECT * FROM home_assistant.main.sequence_table(5, step := 2) ORDER BY n;
-```
+Each setting is an `ATTACH` option. If you leave it out, the worker falls back to an
+environment variable, which suits servers and containers.
 
-`fetch_items` pages through a REST API. Try it against the public demo API (25 fixed items):
+| ATTACH option | Environment | Default | Meaning |
+|---|---|---|---|
+| `url` | `HA_URL` (or `HASS_SERVER`) | (required) | Base URL, e.g. `http://homeassistant.local:8123`. A trailing `/api` is fine. |
+| `token` | `HA_TOKEN` (or `HASS_TOKEN`) | (required) | Long-lived access token. Declared secret: masked and never logged. |
+| `verify_tls` | `HA_VERIFY_TLS` | `true` | Verify the HTTPS certificate. Set `false` for self-signed certificates. |
+| `timeout_seconds` | `HA_TIMEOUT_SECONDS` | `30` | Timeout for each request. |
+| `allow_writes` | `HA_ALLOW_WRITES` | `false` | Enable `call_service`, `call_service_rows` and `fire_event`. |
 
-```sql
-SELECT category, count(*) AS items, round(avg(price), 2) AS avg_price
-FROM home_assistant.main.fetch_items('https://vgi-starter-api.query-farm.services/v1')
-GROUP BY category ORDER BY category;
-```
+## What's in the catalog
 
-If an older cached extension misbehaves, refresh it with `FORCE INSTALL vgi FROM query_farm;`
-(DuckDB) or `FORCE INSTALL vgi FROM community;` (Haybarn).
+### Tables (live, read on every query, never cached)
 
-## Using it in a pipeline
-
-Worker functions compose with everything else in DuckDB:
-
-```sql
--- Materialize an API into a local table.
-CREATE TABLE items AS SELECT * FROM home_assistant.main.fetch_items('https://vgi-starter-api.query-farm.services/v1');
-
--- Join it with local files.
-SELECT i.name, i.price, s.units
-FROM items i JOIN 'sales.parquet' s ON s.item_id = i.id;
-
--- Call a scalar per row of another table.
-SELECT customer, home_assistant.main.greet(customer, 'formal') FROM read_csv('customers.csv');
-```
-
-## Project layout
-
-```
-src/home_assistant_worker/
-  worker.py        # assembles the catalog; add new functions to FUNCTIONS
-  meta.py          # catalog/schema metadata + helpers (object_tags, column)
-  greet.py         # scalar example (overloads, ConstParam choices)
-  sequence.py      # table function example (named args, streaming state)
-  fetch_items.py   # REST API table function (pagination, retries, secrets)
-tests/             # pytest unit tests (in-process client)
-test/sql/          # sqllogictest files run through DuckDB
-test/mock_api/     # offline mock of the REST API used by tests
-examples/          # recipes: pushdown, caching, catalog tables, aggregates, COPY …
-ci/                # integration harness used by `make test-sql` and CI
-scripts/           # vgi_template.py (init / template-diff)
-vgi-agent-tests.yaml  # private graders for the agent test tasks
-```
-
-## Adding a function
-
-1. Create `src/home_assistant_worker/<name>.py`. Copy the closest example: `greet.py` for a
-   scalar, `sequence.py` for a generator, `fetch_items.py` for an API.
-2. Declare arguments with `Annotated[..., Param(...)]`/`ConstParam(...)` (scalars) or a
-   frozen dataclass of `Annotated[..., Arg(...)]` (table functions). Use `Arg(0, ...)`
-   for positional arguments and `Arg("name", default=...)` for named ones.
-3. Give the class a `class Meta` with `name`, `description`, `tags=object_tags(...)`
-   and `examples`.
-4. Add the class to `FUNCTIONS` in `src/home_assistant_worker/worker.py`.
-
-**Which kind of function?**
-
-| You want to… | Use |
-|---|---|
-| compute one value per input row | a **scalar** function |
-| return a set of rows from arguments (an API, a file, a generator) | a **table** function |
-| transform or aggregate the rows of a query | a **table in-out** function or an **aggregate** |
-| expose a fixed dataset by name (`SELECT * FROM home_assistant.main.t`) | a **catalog table** |
-| write data out to a file or service | `COPY … TO` with a copy function |
-| accept `INSERT` / `UPDATE` / `DELETE` | a catalog table with insert/update/delete functions |
-
-The [examples/](examples/) folder has a recipe for most of these. Writable tables have no
-recipe:
-
-A writable table is a catalog `Table` that names a table in-out function per operation in
-`insert_function`, `update_function` and `delete_function`, with the richest result each one
-produces in `write_result_modes`. The helpers in `vgi.write_results` (`write_options`,
-`write_result_schema`, `write_result_batch`, `row_id_field`) read DuckDB's `write_options`
-argument and build the result. UPDATE and DELETE need a scan function that emits
-`row_id_field()` and declares projection pushdown. Transactions: override `attach_supports_transactions`
-and `catalog_transaction_begin` / `_commit` / `_rollback` on the catalog. Since VGI protocol 3.3
-a table's scan and write functions are table-only: hidden from `duckdb_functions()` and not
-callable from SQL. Set `expose_scan=True` on the table to keep the scan callable as an ordinary
-table function too (write functions never are). See
-[Writable tables](https://github.com/Query-farm/vgi-python/blob/main/docs/catalog-interface.md#writable-tables)
-in the vgi-python docs.
-
-## Secrets and configuration
-
-`fetch_items` shows the recommended pattern. A bearer token comes from a DuckDB secret
-when one exists, and from an environment variable otherwise:
-
-```sql
-CREATE SECRET (TYPE home_assistant_api, TOKEN 'your-token');      -- per session, never logged
-```
-
-```bash
-HOME_ASSISTANT_API_TOKEN=your-token make run-http                # for servers and containers
-```
-
-Try it: the demo API's `/v1/auth` endpoint needs the published token `demo-token`.
-
-```sql
-SELECT count(*) FROM home_assistant.main.fetch_items('https://vgi-starter-api.query-farm.services/v1/auth');   -- fails: HTTP 401
-CREATE SECRET (TYPE home_assistant_api, TOKEN 'demo-token');
-SELECT count(*) FROM home_assistant.main.fetch_items('https://vgi-starter-api.query-farm.services/v1/auth');   -- 25
-```
-
-Never bake credentials into the image or the source. If a function can't run without
-real credentials, its examples can't execute in CI either. Set `execute: false` on the
-metadata check for that worker (see `.github/workflows/ci.yml`), and add
-`LINT_ARGS ?= --no-execute` to the Makefile so local runs match.
-
-## Testing
-
-```bash
-make test-unit                 # fast Python unit tests
-make test-sql                  # test/sql/*.test through DuckDB (stdio)
-make test-sql TRANSPORT=http   # …over HTTP (also: launch)
-make check                     # everything CI runs
-```
-
-`test/sql/*.test` files are [sqllogictest](https://duckdb.org/docs/stable/dev/sqllogictest/intro)
-scripts. `ci/run-integration.sh` runs them against your worker and fails on any
-unexpected skip, so a broken transport can't hide behind a green run.
-`fetch_items` is tested against `test/mock_api/server.py` so tests are fast and
-offline.
-
-**Testing against real data:** put live tests in their own `.test` file that starts with
-`require-env HOME_ASSISTANT_LIVE`. They run only when that variable is set. Add the skip reason
-to `EXPECTED_SKIP_REASONS` in CI.
-
-## Metadata and the quality score
-
-DuckDB, agents and documentation tools discover your functions through their metadata:
-titles, descriptions, argument docs, examples and keywords.
-[vgi-lint](https://github.com/Query-farm/vgi-lint-check) checks it, and CI runs it on
-every push. Its settings live in `vgi-lint.toml`, which `make lint-explain`,
-`vgi-lint lint`, and CI all read. This template scores 100/100 with no findings.
-
-```bash
-make lint-explain                              # findings, each with its fix
-make lint-explain LINT_ARGS="--format agent"   # the same, grouped for coding agents
-make lint-ai                                   # optional: an agent must solve vgi-agent-tests.yaml
-```
-
-Each report also states an **assurance level**: how much was actually verified.
-
-| Level | Reached when | Here |
+| Table | Source | One row per |
 |---|---|---|
-| L1 structural | the static metadata is clean | workers that need real credentials (`execute: false` in CI) |
-| L2 behavioural | the examples also run and return what they claim | **the CI gate** |
-| L3 semantic | an agent solves the worker's own test tasks, and the docs are reviewed | `make lint-ai`, before publishing |
+| `states` | `GET /api/states` | entity: `state`, `state_numeric`, unit, `attributes` (JSON), timestamps, context |
+| `entities` | entity registry (WS) | registered entity: platform, device, area, labels, disabled/hidden |
+| `devices` | device registry (WS) | device: manufacturer, model, firmware, area, hub (`via_device_id`) |
+| `areas` · `floors` · `labels` | registries (WS) | area / floor / label |
+| `integrations` | `config_entries/get` (WS) | config entry, with `state` (`loaded`, `setup_retry`, …) and `reason` |
+| `services` | `GET /api/services` | action: fields, target, whether it returns data |
+| `config` | `GET /api/config` | the instance (exactly one row): version, location, time zone, units |
+| `calendars` | `GET /api/calendars` | calendar entity |
+| `event_types` | `GET /api/events` | event type and its listener count |
+| `statistic_ids` | `recorder/list_statistic_ids` (WS) | long-term statistic |
+| `error_log` | `GET /api/error_log` | line of `home-assistant.log` (administrators only) |
 
-- **How strict.** Your copy fails on warnings (`fail_on = "warning"` in `vgi-lint.toml`).
-  Raise it to `"info"` before you publish the worker for others.
-- **The linter isn't pinned.** It tracks the current quality bar, so a new rule can flag
-  metadata that passed yesterday. Fix it, or waive the finding.
-- **Waivers.** If a finding is genuinely wrong for your worker, waive it in
-  `vgi-lint.toml` with a `kind` and a `reason`.
-- **Existing workers.** If you're adding this gate to a worker that already has
-  findings, record them with `vgi-lint lint --baseline vgi-lint-baseline --update-baseline`
-  and set `baseline` in `vgi-lint.toml`. After that, only new findings fail.
+**View** `entity_details` joins `states` with the entity, device, area and floor registries.
+An entity's area is its own if set, otherwise its device's, exactly as the Home Assistant UI
+resolves it.
 
-Metadata lives in `src/home_assistant_worker/meta.py` and each function's `class Meta`.
+### Table functions
 
-## Logging and debugging
+| Function | What it returns |
+|---|---|
+| `history(entity_ids, start_time := now()-24h, end_time := now(), include_attributes := false, significant_changes_only := false)` | Recorded state changes. The first row per entity is the state in effect at `start_time`. Streams one day per batch. |
+| `statistics(statistic_ids, start_time := now()-7d, end_time := now(), period := 'hour')` | Long-term statistics per `5minute`/`hour`/`day`/`week`/`month`: `mean`/`min`/`max` for measurements, `state`/`sum`/`change` for meters (energy, gas, water). |
+| `logbook(start_time := now()-24h, end_time := now(), entity_ids := NULL)` | Logbook entries, with `context_*` columns that say what caused each one (which automation, which user). |
+| `calendar_events(calendars, start_time := now(), end_time := start+7d)` | Calendar events. Recurring events are expanded. All-day events start at local midnight in Home Assistant's time zone. |
+| `events(event_type := NULL, duration_seconds := 10, max_events := 10000)` | Listens to the live event bus and returns what fired. |
 
-stdout carries the Arrow protocol, so **never print to stdout**. Log to stderr instead.
-Use the standard `logging` module (the SDK routes it to stderr); `--debug` or `--log-level DEBUG` turns it up.
+`entity_ids`, `statistic_ids` and `calendars` take one id, a comma-separated list, or glob
+patterns (`'sensor.*_temperature'`, `'light.*'`) matched against current entities.
 
-- Under DuckDB (stdio/launch), worker stderr shows up in DuckDB's error messages and
-  terminal.
-- In Docker it goes to `docker logs`.
-- `make debug` runs one query against the worker with debug logging on.
+### Scalars
+
+| Function | Returns |
+|---|---|
+| `render_template(template)` | The rendered text of a Jinja2 template, using everything templates offer (`area_entities()`, `expand()`, …). |
+| `entity_state(entity_id)` | Current state, or NULL for an unknown entity. |
+| `entity_attribute(entity_id, attribute)` | One attribute: strings as-is, everything else as JSON text. |
+
+Scalars look up each distinct value once per batch. They don't make one request per row.
+
+### Actions (off unless `allow_writes`)
+
+| Function | Effect |
+|---|---|
+| `call_service(domain, service, entity_id := NULL, data := NULL, return_response := false)` | Performs one action and returns the states it changed (or its response data). |
+| `call_service_rows((SELECT domain, service, entity_id, data FROM ...))` | Performs one action per input row and reports `success`/`error` per row. A failure doesn't stop the rest. |
+| `fire_event(event_type, data := NULL)` | Fires an event on the bus, e.g. to trigger an automation. |
+
+The writes check runs when the query is planned, so a disallowed call fails before anything
+is sent. Actions are never retried after a server error, because Home Assistant may already
+have acted.
+
+## Examples
+
+```sql
+-- Batteries running low, with the device they belong to.
+SELECT device_name, name, state_numeric AS pct
+FROM home_assistant.main.entity_details
+WHERE device_class = 'battery' AND state_numeric < 20 ORDER BY pct;
+
+-- Hourly average temperature over the last week.
+SELECT time_bucket(INTERVAL 1 HOUR, last_changed) AS hour, avg(state_numeric) AS temp
+FROM home_assistant.main.history('sensor.outside_temperature', start_time := now() - INTERVAL 7 DAY)
+GROUP BY hour ORDER BY hour;
+
+-- Daily energy use for the last 30 days (long-term statistics never expire).
+SELECT "start"::DATE AS day, round(change, 2) AS kwh
+FROM home_assistant.main.statistics('sensor.energy_consumption', period := 'day',
+                                    start_time := now() - INTERVAL 30 DAY);
+
+-- Why did the hallway light turn on?
+SELECT "when", message, context_entity_id, context_user_id
+FROM home_assistant.main.logbook(entity_ids := 'light.hallway') ORDER BY "when" DESC LIMIT 10;
+
+-- Integrations that failed to load.
+SELECT domain, title, state, reason FROM home_assistant.main.integrations WHERE state <> 'loaded';
+
+-- Snapshot every state into a local table for later analysis.
+CREATE TABLE snapshot AS SELECT now() AS taken_at, * FROM home_assistant.main.states;
+
+-- With allow_writes: turn off every light that is on, and see what happened.
+SELECT entity_id, success, error
+FROM home_assistant.main.call_service_rows((
+    SELECT 'light' AS domain, 'turn_off' AS service, entity_id
+    FROM home_assistant.main.states WHERE domain = 'light' AND state = 'on'));
+```
+
+Notes:
+
+- JSON columns (`attributes`, `fields`, `data`, …) are `VARCHAR`. Read them with
+  `attributes->>'$.brightness'` or cast with `::JSON`.
+- Times are `TIMESTAMP WITH TIME ZONE`. A plain `TIMESTAMP` argument is read in your session
+  time zone.
+- Raw history only goes back as far as the recorder keeps it (`purge_keep_days`, 10 days by
+  default). Use `statistics()` for older data.
 
 ## Deploying
 
-The same binary serves stdio (DuckDB starts it locally) or HTTP (you host it):
+**Locally (recommended).** DuckDB starts the worker over stdio, and the worker calls Home
+Assistant directly. Your token and your data stay on your network.
+
+**As a shared HTTP service**, e.g. a container next to Home Assistant:
 
 ```bash
-docker build -t weather-worker .
-docker run -p 8000:8000 -e HOME_ASSISTANT_API_TOKEN=... weather-worker   # health: HEAD /health
+docker build -t vgi-home-assistant .
+docker run -p 8000:8000 vgi-home-assistant          # health: HEAD /health
 ```
 
 ```sql
-ATTACH 'home_assistant' (TYPE vgi, LOCATION 'https://workers.example.com/home_assistant');
+ATTACH 'home_assistant' (TYPE vgi, LOCATION 'https://workers.example.com/home_assistant',
+    url 'http://homeassistant.local:8123', token getenv('HA_TOKEN'));
 ```
 
-`docker run -i weather-worker stdio` serves stdio instead, for DuckDB on the same host.
+Each person who attaches supplies their own `url` and `token` at `ATTACH` time, and the worker
+never stores them. Over HTTP, secret options travel encrypted inside the protocol's opaque
+state. Put the service behind TLS and authentication. If you need remote access, prefer a
+Cloudflare Tunnel or Tailscale with an access policy in front of the worker over exposing
+Home Assistant itself.
 
-The image also runs in Query.Farm Orchard's hosted mode. Orchard starts it with
-`VGI_ORCHARD_HOSTED=1` (plus `VGI_JWT_ISSUER`, `VGI_JWT_AUDIENCE`, `VGI_JWT_JWKS_URI` and
-`VGI_SIGNING_KEY`); the worker then verifies an Orchard Pass on every request and refuses
-stdio. The default command (HTTP on `$PORT`) is what hosted mode runs, and the health check
-uses `HEAD /health`, the one request that needs no Pass.
+**Least privilege.** Create a dedicated, non-administrator Home Assistant user for the token
+when you don't need `error_log`, and leave `allow_writes` off unless you need it.
 
-Put hosted workers behind TLS and authentication. See
-[authentication](https://query.farm/vgi/authentication) for bearer tokens and JWTs, and
-[distributing a worker](https://query.farm/vgi/distributing-a-worker) for packaging.
-Pass secrets with `-e` or your platform's secret manager.
+## Development
 
-## Releasing
+```bash
+make check            # lint, unit tests, SQL tests over stdio/launch/http, metadata (vgi-lint)
+make test-unit        # pytest
+make test-sql         # SQL tests through DuckDB (TRANSPORT=stdio|launch|http)
+make mock-ha          # run the offline mock Home Assistant (token: test-token)
+make test-live HA_URL=http://homeassistant.local:8123 HA_TOKEN=...   # read-only smoke test, real instance
+```
 
-Push a tag like `v0.1.0`. The release workflow builds the wheel and sdist and attaches them to the GitHub release. VGI workers are not published to PyPI: users install straight from the repo with `uvx --from git+https://github.com/your-org/vgi-home-assistant@v0.1.0 vgi-home-assistant-worker`. Every artifact is signed with cosign and
-carries SLSA build provenance. `ci/check-version.sh` makes sure the tag matches the
-version in `pyproject.toml`.
+- `test/mock_ha/server.py` is an offline mock of the REST and WebSocket APIs, modeled on Home
+  Assistant 2026.11. Its history and statistics are computed from the absolute hour, so any
+  time window is deterministic. One instance runs in "flaky" mode (429 once per path) to
+  exercise retries, and a separate instance takes the write tests.
+- `test/sql/live.test` runs only when `HOME_ASSISTANT_LIVE_URL` is set. Its assertions hold on
+  any instance, and it never writes.
+- `test/live/onboard.py` onboards a throwaway Home Assistant dev instance and prints a token
+  (`pip install homeassistant`, then `hass -c ./config`).
+- Metadata quality is checked by [vgi-lint](https://github.com/Query-farm/vgi-lint-check)
+  against the mock (`ci/with-mock-ha.sh`). Waivers are documented in `vgi-lint.toml`.
 
-## Using with coding agents
+### Layout
 
-[AGENTS.md](AGENTS.md) is written for AI coding agents (Claude Code reads it via
-`CLAUDE.md`; Codex, Cursor and others read it directly). It covers the commands, the
-recipe for adding a function, the metadata checklist and the sharp edges. A good first
-prompt:
+```
+src/home_assistant_worker/
+  worker.py     catalog assembly, ATTACH options, entity_details view
+  client.py     connection settings, REST client (retries, errors), WebSocket client
+  tables.py     catalog tables (states and registries)
+  history.py    history(), logbook(), statistics()
+  live.py       calendar_events(), events()
+  scalars.py    render_template(), entity_state(), entity_attribute()
+  actions.py    call_service(), call_service_rows(), fire_event()
+  convert.py    JSON -> Arrow conversions (timestamps, numbers, globs)
+  timerange.py  time-range defaults and the chunk cursor
+  meta.py       catalog metadata and helpers
+test/mock_ha/   offline mock Home Assistant
+test/sql/       sqllogictest suites (mock, actions, live)
+tests/          pytest unit tests
+examples/       VGI recipes from the starter template (not part of this worker)
+```
 
-> Read AGENTS.md. Replace `fetch_items` with `forecast(lat DOUBLE, lon DOUBLE)` that calls
-> the Open-Meteo API. Include full metadata, a mock-server test and a `HOME_ASSISTANT_LIVE` test.
-> You're done when `make check` passes.
+Generated from [vgi-starter-python](https://github.com/Query-farm/vgi-starter-python) (template
+1.4.1, commit `75f4027`). `make template-diff` shows upstream changes.
 
-## Keeping up with the template
+## License
 
-`make template-diff` shows what changed upstream (CI, docs, examples) since your copy was
-made. Your copy records its template version in `.vgi-starter.json`.
-
-## Documentation
-
-- [Orchard](https://query.farm/products/orchard/): the directory of published VGI workers, with runnable examples and hosting. Once your worker is listed, link its Orchard page here.
-- [What is VGI?](https://query.farm/vgi) · [Getting started](https://query.farm/vgi/getting-started) · [Building a worker](https://query.farm/vgi/building-a-worker)
-- [Python SDK docs](https://query.farm/vgi/docs/python/): [scalar tutorial](https://query.farm/vgi/docs/python/tutorial/scalar/), [table tutorial](https://query.farm/vgi/docs/python/tutorial/table/)
-- [Distributing a worker](https://query.farm/vgi/distributing-a-worker) · [Choosing a language](https://query.farm/vgi/languages) · [llms.txt](https://query.farm/vgi/llms.txt)
-- SDK source: [vgi-python](https://github.com/Query-farm/vgi-python) · RPC layer: [https://vgi-rpc-python.query.farm](https://vgi-rpc-python.query.farm)
-
-<p align="center">
-  <a href="https://query.farm/vgi/"><img src="https://query.farm/media-kit/products/vgi/vgi-logo.png" alt="VGI: Vector Gateway Interface" width="160"></a>
-</p>
-
-## Support
-
-Open an issue on this repository. For VGI itself, see [query.farm](https://query.farm).
-
-## Authorship & license
-
-The starter template is written by [Query.Farm](https://query.farm) and released under
-the [BSD Zero Clause License](LICENSE) (0BSD). Use it for anything, with no attribution
-required. Replace this section with your own license once the code is yours.
+0BSD, inherited from the starter template. Replace it with your own license as needed.

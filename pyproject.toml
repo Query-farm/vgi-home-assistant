@@ -1,16 +1,18 @@
 [project]
 name = "vgi-home-assistant-worker"
 version = "0.1.0"
-description = "A VGI worker for DuckDB, generated from the Query.Farm VGI starter template."
+description = "Query Home Assistant from DuckDB: a VGI worker for states, registries, history, statistics and actions."
 readme = "README.md"
 license = "0BSD"
 license-files = ["LICENSE"]
 requires-python = ">=3.14"
 dependencies = [
+    "tzdata>=2025.1",
     # [http] adds the HTTP transport (`--http`) used by Docker deploys; [oauth] adds the
     # JWT verification that Orchard hosted mode (VGI_ORCHARD_HOSTED=1) needs.
     # SDK bumps go through the template (minor bumps can raise the protocol).
     "vgi-python[http,oauth]>=0.55.0,<0.56",
+    "websockets>=15,<17",
 ]
 
 [project.scripts]
@@ -25,6 +27,7 @@ dev = [
     "mypy>=1.18",
     "ruff>=0.14",
     "pyarrow-stubs>=20.0",
+    "aiohttp>=3.12",
 ]
 
 [build-system]

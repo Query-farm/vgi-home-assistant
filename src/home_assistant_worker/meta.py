@@ -167,7 +167,7 @@ AGENT_TEST_TASKS = [
     },
     {
         "name": "light_actions",
-        "prompt": "List the names of the actions (services) in the light domain.",
+        "prompt": "List the service ids (such as turn_on) of the actions in the light domain.",
     },
     {
         "name": "ha_version",

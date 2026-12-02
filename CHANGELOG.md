@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 (2026-12-02)
+
+- A missing URL or token now says "Missing Home Assistant credentials", so tools (and
+  vgi-lint's example verification) recognize it as a credentials prompt, not a failure.
+
 ## 0.1.0 (2026-12-02)
 
 Initial Home Assistant worker (from the VGI starter template 1.4.1).

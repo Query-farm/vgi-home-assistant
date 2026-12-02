@@ -475,7 +475,7 @@ ATTACH 'home_assistant' AS ha_no_url (TYPE vgi, LOCATION '{HOME_ASSISTANT_WORKER
 statement error
 SELECT count(*) FROM ha_no_url.main.states;
 ----
-No Home Assistant URL
+Missing Home Assistant credentials: no URL
 
 statement ok
 ATTACH 'home_assistant' AS ha_bad_url (TYPE vgi, LOCATION '{HOME_ASSISTANT_WORKER}', url 'ftp://example.com', token 'x');

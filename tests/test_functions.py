@@ -116,9 +116,9 @@ def test_connection_falls_back_to_hass_cli_variables(monkeypatch: pytest.MonkeyP
 def test_connection_errors_are_actionable(monkeypatch: pytest.MonkeyPatch) -> None:
     for var in ("HA_URL", "HA_TOKEN", "HASS_SERVER", "HASS_TOKEN", "HA_TIMEOUT_SECONDS", "HA_VERIFY_TLS"):
         monkeypatch.delenv(var, raising=False)
-    with pytest.raises(ConfigurationError, match="No Home Assistant URL"):
+    with pytest.raises(ConfigurationError, match="Missing Home Assistant credentials: no URL"):
         Connection.resolve({})
-    with pytest.raises(ConfigurationError, match="No Home Assistant access token"):
+    with pytest.raises(ConfigurationError, match="Missing Home Assistant credentials: no access token"):
         Connection.resolve({"url": "http://ha:8123"})
     with pytest.raises(ConfigurationError, match="must start with http"):
         Connection.resolve({"url": "homeassistant.local", "token": "t"})

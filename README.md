@@ -50,7 +50,7 @@ LOAD vgi FROM query_farm;
 
 ATTACH 'home_assistant' AS home_assistant (
   TYPE vgi,
-  LOCATION 'uvx --from git+https://github.com/Query-farm/vgi-home-assistant@v0.1.0 vgi-home-assistant-worker',
+  LOCATION 'uvx --from git+https://github.com/Query-farm/vgi-home-assistant@v0.1.1 vgi-home-assistant-worker',
   url 'http://homeassistant.local:8123',
   token getenv('HA_TOKEN')
 );

@@ -113,8 +113,9 @@ class Connection:
         token = _first(opts, "token", "HA_TOKEN", "HASS_TOKEN")
         if not url:
             raise ConfigurationError(
-                "No Home Assistant URL: pass it at ATTACH (url 'http://homeassistant.local:8123') "
-                "or set HA_URL in the worker's environment."
+                "Missing Home Assistant credentials: no URL. Pass url and token at ATTACH "
+                "(url 'http://homeassistant.local:8123', token getenv('HA_TOKEN')) or set HA_URL and "
+                "HA_TOKEN in the worker's environment."
             )
         url = str(url).strip().rstrip("/")
         if url.endswith("/api"):
@@ -124,9 +125,9 @@ class Connection:
             raise ConfigurationError(f"Home Assistant URL must start with http:// or https://, got {url!r}")
         if not token:
             raise ConfigurationError(
-                "No Home Assistant access token: pass it at ATTACH (token getenv('HA_TOKEN')) or set HA_TOKEN "
-                "in the worker's environment. Create one under your user profile > Security > Long-lived "
-                "access tokens."
+                "Missing Home Assistant credentials: no access token. Pass it at ATTACH (token "
+                "getenv('HA_TOKEN')) or set HA_TOKEN in the worker's environment. Create one under your user "
+                "profile > Security > Long-lived access tokens."
             )
         verify = _first(opts, "verify_tls", "HA_VERIFY_TLS")
         timeout = _first(opts, "timeout_seconds", "HA_TIMEOUT_SECONDS")

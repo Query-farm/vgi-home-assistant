@@ -1,6 +1,6 @@
 [project]
 name = "vgi-home-assistant-worker"
-version = "0.1.0"
+version = "0.1.1"
 description = "Query Home Assistant from DuckDB: a VGI worker for states, registries, history, statistics and actions."
 readme = "README.md"
 license = "0BSD"

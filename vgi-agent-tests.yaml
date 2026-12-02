@@ -1,49 +1,78 @@
 # Private graders for the public vgi.agent_test_tasks in the worker's catalog metadata.
-# `vgi-lint lint --ai` runs an agent on each prompt and grades it. The worker is pointed at the
-# mock Home Assistant (ci/with-mock-ha.sh), so the answers are fixed.
+# `make lint-ai` runs an agent on each prompt against the mock Home Assistant
+# (ci/with-mock-ha.sh) and grades it. Prompts say what to return; comparisons are by
+# value (ignore_column_names), and lists are unordered. Write tasks are graded by
+# their effect (check_sql), never by a reference query, which would itself write.
 # See https://github.com/Query-farm/vgi-lint-check (VGI920).
 tasks:
   - name: lights_on
-    reference_sql: "SELECT count(*) AS lights_on FROM home_assistant.main.states WHERE domain = 'light' AND state = 'on'"
+    reference_sql: "SELECT count(*) FROM home_assistant.main.states WHERE domain = 'light' AND state = 'on'"
+    ignore_column_names: true
   - name: entities_per_domain
-    reference_sql: "SELECT domain, count(*) AS entities FROM home_assistant.main.states GROUP BY domain ORDER BY entities DESC LIMIT 1"
+    reference_sql: "SELECT domain, count(*) FROM home_assistant.main.states GROUP BY domain ORDER BY count(*) DESC LIMIT 1"
+    ignore_column_names: true
   - name: entities_in_area
-    reference_sql: "SELECT entity_id FROM home_assistant.main.entity_details WHERE area_name = 'Living Room' ORDER BY entity_id"
+    reference_sql: "SELECT entity_id FROM home_assistant.main.entity_details WHERE area_name = 'Living Room'"
+    unordered: true
+    ignore_column_names: true
   - name: temperature_history
-    check_sql: "SELECT max(state_numeric) = 15.0 FROM home_assistant.main.history('sensor.outside_temperature', start_time := now() - INTERVAL 24 HOUR)"
+    reference_sql: "SELECT max(state_numeric) FROM home_assistant.main.history('sensor.outside_temperature', start_time := now() - INTERVAL 24 HOUR)"
+    ignore_column_names: true
   - name: signify_devices
-    reference_sql: "SELECT count(*) AS devices FROM home_assistant.main.devices WHERE manufacturer = 'Signify'"
+    reference_sql: "SELECT count(*) FROM home_assistant.main.devices WHERE manufacturer = 'Signify'"
+    ignore_column_names: true
   - name: ground_floor_areas
-    reference_sql: "SELECT a.name FROM home_assistant.main.areas AS a JOIN home_assistant.main.floors AS f ON f.floor_id = a.floor_id WHERE f.name = 'Ground Floor' ORDER BY a.name"
+    reference_sql: "SELECT a.name FROM home_assistant.main.areas AS a JOIN home_assistant.main.floors AS f ON f.floor_id = a.floor_id WHERE f.name = 'Ground Floor'"
+    unordered: true
+    ignore_column_names: true
   - name: labelled_entities
-    reference_sql: "SELECT e.entity_id FROM home_assistant.main.entities AS e JOIN home_assistant.main.labels AS l ON list_contains(e.labels, l.label_id) WHERE l.name = 'Energy hog' ORDER BY e.entity_id"
+    reference_sql: "SELECT e.entity_id FROM home_assistant.main.entities AS e JOIN home_assistant.main.labels AS l ON list_contains(e.labels, l.label_id) WHERE l.name = 'Energy hog'"
+    unordered: true
+    ignore_column_names: true
   - name: broken_integrations
     reference_sql: "SELECT domain, reason FROM home_assistant.main.integrations WHERE state <> 'loaded'"
+    unordered: true
+    ignore_column_names: true
   - name: light_actions
-    reference_sql: "SELECT service FROM home_assistant.main.services WHERE domain = 'light' ORDER BY service"
+    reference_sql: "SELECT service FROM home_assistant.main.services WHERE domain = 'light'"
+    unordered: true
+    ignore_column_names: true
   - name: ha_version
     reference_sql: "SELECT version, time_zone FROM home_assistant.main.config"
+    ignore_column_names: true
   - name: upcoming_events
-    check_sql: "SELECT (SELECT count(*) FROM home_assistant.main.calendars) = 1 AND (SELECT count(*) FROM home_assistant.main.calendar_events('calendar.*')) >= 7"
+    reference_sql: "SELECT c.entity_id, count(e.calendar) FROM home_assistant.main.calendars AS c LEFT JOIN home_assistant.main.calendar_events('calendar.*', start_time := now(), end_time := now() + INTERVAL 7 DAY) AS e ON e.calendar = c.entity_id GROUP BY c.entity_id"
+    unordered: true
+    ignore_column_names: true
   - name: busiest_event_type
     reference_sql: "SELECT event_type FROM home_assistant.main.event_types ORDER BY listener_count DESC LIMIT 1"
+    ignore_column_names: true
   - name: live_state_changes
-    check_sql: "SELECT count(*) = 3 FROM home_assistant.main.events(event_type := 'state_changed', duration_seconds := 2)"
+    reference_sql: "SELECT count(*) FROM home_assistant.main.events(event_type := 'state_changed', duration_seconds := 2)"
+    ignore_column_names: true
   - name: log_errors
-    reference_sql: "SELECT count(*) AS errors FROM home_assistant.main.error_log WHERE line LIKE '%ERROR%'"
+    reference_sql: "SELECT count(*) FROM home_assistant.main.error_log WHERE line LIKE '%ERROR%'"
+    ignore_column_names: true
   - name: automation_activity
-    check_sql: "SELECT arg_max(context_entity_id, n) = 'automation.motion_light' FROM (SELECT context_entity_id, count(*) AS n FROM home_assistant.main.logbook() WHERE context_entity_id LIKE 'automation.%' GROUP BY ALL)"
+    reference_sql: "SELECT context_entity_id FROM home_assistant.main.logbook(start_time := now() - INTERVAL 24 HOUR) WHERE context_entity_id LIKE 'automation.%' GROUP BY context_entity_id ORDER BY count(*) DESC LIMIT 1"
+    ignore_column_names: true
   - name: daily_energy
-    check_sql: "SELECT (SELECT statistic_id FROM home_assistant.main.statistic_ids WHERE unit_class = 'energy' AND has_sum) = 'sensor.energy_consumption' AND (SELECT round(sum(change), 2) FROM home_assistant.main.statistics('sensor.energy_consumption', period := 'hour', start_time := current_date - 1, end_time := current_date::TIMESTAMPTZ)) = 17.75"
+    reference_sql: "SELECT round(sum(change), 2) FROM home_assistant.main.statistics('sensor.energy_consumption', period := 'hour', start_time := TIMESTAMPTZ '2026-03-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-03-08 00:00:00+00')"
+    ignore_column_names: true
+  - name: energy_statistics
+    reference_sql: "SELECT statistic_id FROM home_assistant.main.statistic_ids WHERE unit_class = 'energy'"
+    unordered: true
+    ignore_column_names: true
   - name: template_sun
-    reference_sql: "SELECT home_assistant.main.render_template('{{ states(''sun.sun'') }}') AS sun"
+    reference_sql: "SELECT home_assistant.main.render_template('{{ states(''sun.sun'') }}')"
+    ignore_column_names: true
   - name: thermostat_lookup
-    reference_sql: "SELECT home_assistant.main.entity_state('climate.thermostat') AS state, home_assistant.main.entity_attribute('climate.thermostat', 'temperature') AS target"
-  - name: coffee_off
-    reference_sql: "SELECT * FROM home_assistant.main.call_service('switch', 'turn_off', entity_id := 'switch.coffee_maker')"
-    check_sql: "SELECT count(*) = 0 FROM home_assistant.main.states WHERE entity_id = 'switch.coffee_maker' AND state = 'on'"
+    reference_sql: "SELECT home_assistant.main.entity_state('climate.thermostat'), home_assistant.main.entity_attribute('climate.thermostat', 'temperature')::DOUBLE"
+    ignore_column_names: true
+  - name: coffee_on
+    check_sql: "SELECT state = 'on' FROM home_assistant.main.states WHERE entity_id = 'switch.coffee_maker'"
   - name: all_lights_off
-    reference_sql: "SELECT * FROM home_assistant.main.call_service_rows((SELECT 'light' AS domain, 'turn_off' AS service, entity_id FROM home_assistant.main.states WHERE domain = 'light' AND state = 'on'))"
     check_sql: "SELECT count(*) = 0 FROM home_assistant.main.states WHERE domain = 'light' AND state = 'on'"
   - name: fire_report_event
     reference_sql: "SELECT message FROM home_assistant.main.fire_event('vgi_report_ready', data := '{\"rows\": 3}')"
+    ignore_column_names: true

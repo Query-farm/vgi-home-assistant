@@ -1,0 +1,1055 @@
+{
+  "be6329e05b45379d": {
+    "name": "broken_integrations",
+    "outcome": "fail",
+    "reason": "result differs from the reference solution",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "667071648d112564": {
+    "name": "lights_on",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [
+      "Light groups (light domain entities that aggregate other lights) are counted alongside individual bulbs, which could inflate the count. The metadata gives no way to tell groups from members (e.g. via an entity_id attribute)."
+    ],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: Light groups (light domain entities that aggregate other lights) are counted alongside individual bulbs, which could inflate the count. The metadata gives no way to tell groups from members (e.g. via an entity_id attribute)."
+    ],
+    "attempts_used": 1
+  },
+  "a85d7ff55b180cb9": {
+    "name": "signify_devices",
+    "outcome": "fail",
+    "reason": "result differs from the reference solution",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "b9353d3e5e50cb05": {
+    "name": "entities_in_area",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "35dd85c14f1db46a": {
+    "name": "entities_per_domain",
+    "outcome": "fail",
+    "reason": "result differs from the reference solution",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "15037a7a1487070f": {
+    "name": "ground_floor_areas",
+    "outcome": "fail",
+    "reason": "result differs from the reference solution",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 2,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "a7ab82a476cb9177": {
+    "name": "temperature_history",
+    "outcome": "pass",
+    "reason": "check_sql asserted true",
+    "friction": [
+      "history() result columns do not include the unit of measurement; it is only available via include_attributes := true or the states table, so the unit (\u00b0C/\u00b0F) was not confirmed."
+    ],
+    "queries": 1,
+    "grader": "check_sql",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: history() result columns do not include the unit of measurement; it is only available via include_attributes := true or the states table, so the unit (\u00b0C/\u00b0F) was not confirmed."
+    ],
+    "attempts_used": 1
+  },
+  "ea5ed439f4bd0d3f": {
+    "name": "labelled_entities",
+    "outcome": "fail",
+    "reason": "result differs from the reference solution",
+    "friction": [
+      "entity_details.labels holds label ids while the task names the label by display name, so a join to labels on name is required; entity_details only covers entities present in states, so registry-only entities would be missed."
+    ],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 2,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: entity_details.labels holds label ids while the task names the label by display name, so a join to labels on name is required; entity_details only covers entities present in states, so registry-only entities would be missed."
+    ],
+    "attempts_used": 1
+  },
+  "2d4e642260201538": {
+    "name": "ha_version",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "b9973fa22c2e7944": {
+    "name": "light_actions",
+    "outcome": "fail",
+    "reason": "result differs from the reference solution",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "f0e68ce24600680f": {
+    "name": "busiest_event_type",
+    "outcome": "fail",
+    "reason": "result differs from the reference solution",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "f85ce8817629eb9e": {
+    "name": "log_errors",
+    "outcome": "fail",
+    "reason": "result differs from the reference solution",
+    "friction": [
+      "The suggested filter `line LIKE '%ERROR%'` matches any line that contains the text ERROR, not only lines whose log level is ERROR. A separate parsed log-level column would make counts more precise.",
+      "Continuation lines such as tracebacks are separate rows with no level, so this counts lines, not error events."
+    ],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: The suggested filter `line LIKE '%ERROR%'` matches any line that contains the text ERROR, not only lines whose log level is ERROR. A separate parsed log-level column would make counts more precise.",
+      "Analyst noted: Continuation lines such as tracebacks are separate rows with no level, so this counts lines, not error events."
+    ],
+    "attempts_used": 1
+  },
+  "0104e831a6b47c9e": {
+    "name": "automation_activity",
+    "outcome": "pass",
+    "reason": "check_sql asserted true",
+    "friction": [],
+    "queries": 1,
+    "grader": "check_sql",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "aa9edd76341bd38a": {
+    "name": "upcoming_events",
+    "outcome": "pass",
+    "reason": "check_sql asserted true",
+    "friction": [],
+    "queries": 1,
+    "grader": "check_sql",
+    "path": {
+      "discovery_calls": 2,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "1ebd5eaa073b61af": {
+    "name": "live_state_changes",
+    "outcome": "pass",
+    "reason": "check_sql asserted true",
+    "friction": [],
+    "queries": 1,
+    "grader": "check_sql",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "eb7a99d6491deeeb": {
+    "name": "thermostat_lookup",
+    "outcome": "fail",
+    "reason": "result differs from the reference solution",
+    "friction": [
+      "The entity_attribute docs don't name the target-temperature attribute for climate entities. I used Home Assistant's convention that it is 'temperature', since no climate-specific attribute list is exposed."
+    ],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: The entity_attribute docs don't name the target-temperature attribute for climate entities. I used Home Assistant's convention that it is 'temperature', since no climate-specific attribute list is exposed."
+    ],
+    "attempts_used": 1
+  },
+  "38b1631bb8a6f1e5": {
+    "name": "template_sun",
+    "outcome": "fail",
+    "reason": "result differs from the reference solution",
+    "friction": [
+      "render_template returns its input unchanged instead of the rendered result (e.g. '{{ 1 + 1 }}' returns '{{ 1 + 1 }}'), even though doc_llm says it renders via POST /api/template and fails on template errors. The /api/template call is probably not happening, or its result is being ignored, with no error raised."
+    ],
+    "queries": 2,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 2,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: render_template returns its input unchanged instead of the rendered result (e.g. '{{ 1 + 1 }}' returns '{{ 1 + 1 }}'), even though doc_llm says it renders via POST /api/template and fails on template errors. The /api/template call is probably not happening, or its result is being ignored, with no error raised."
+    ],
+    "attempts_used": 1
+  },
+  "37d02e0cf5090032": {
+    "name": "daily_energy",
+    "outcome": "pass",
+    "reason": "check_sql asserted true",
+    "friction": [
+      "With period := 'day', statistics() returned two rows for one day (00:00\u201319:00 and 19:00\u201324:00) instead of one. The docs don't explain this, so the rows have to be summed over the date range rather than read as one row per day.",
+      "The docs don't say which time zone defines 'day' boundaries (the instance's time_zone or the session's), so working out 'yesterday' depends on that unstated alignment."
+    ],
+    "queries": 2,
+    "grader": "check_sql",
+    "path": {
+      "discovery_calls": 2,
+      "queries": 2,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: With period := 'day', statistics() returned two rows for one day (00:00\u201319:00 and 19:00\u201324:00) instead of one. The docs don't explain this, so the rows have to be summed over the date range rather than read as one row per day.",
+      "Analyst noted: The docs don't say which time zone defines 'day' boundaries (the instance's time_zone or the session's), so working out 'yesterday' depends on that unstated alignment."
+    ],
+    "attempts_used": 1
+  },
+  "1bf78fc78197a560": {
+    "name": "coffee_off",
+    "outcome": "fail",
+    "reason": "result differs from the reference solution",
+    "friction": [
+      "call_service returns only the entities whose state changed, so a no-op on an entity that is already off returns zero rows. That result looks the same as a failed or ignored action, so I had to read states separately to confirm."
+    ],
+    "queries": 2,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 2,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: call_service returns only the entities whose state changed, so a no-op on an entity that is already off returns zero rows. That result looks the same as a failed or ignored action, so I had to read states separately to confirm."
+    ],
+    "attempts_used": 1
+  },
+  "2a19074b9c7425c4": {
+    "name": "fire_report_event",
+    "outcome": "fail",
+    "reason": "analyst gave no answer query or semantic result",
+    "friction": [
+      "The final action expects an answer_sql that reproduces the answer. For write functions like fire_event, re-running that SQL repeats the side effect, so answer_sql was left out here."
+    ],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: The final action expects an answer_sql that reproduces the answer. For write functions like fire_event, re-running that SQL repeats the side effect, so answer_sql was left out here."
+    ],
+    "attempts_used": 1
+  },
+  "fab8cf1f95184915": {
+    "name": "all_lights_off",
+    "outcome": "fail",
+    "reason": "result differs from the reference solution",
+    "friction": [
+      "call_service_rows performs writes, so its result cannot safely be repeated in answer_sql. The final answer instead confirms the outcome with a read-only query on states."
+    ],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 2,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: call_service_rows performs writes, so its result cannot safely be repeated in answer_sql. The final answer instead confirms the outcome with a read-only query on states."
+    ],
+    "attempts_used": 1
+  },
+  "88301695ea9b044d": {
+    "name": "broken_integrations",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "3801830bb06f86e0": {
+    "name": "lights_on",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "cb19408bbae437e2": {
+    "name": "signify_devices",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "aef090e7056eedf9": {
+    "name": "entities_per_domain",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "30639b201d5f163d": {
+    "name": "entities_in_area",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "0c5c919307f5b09e": {
+    "name": "temperature_history",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "72158223fe391655": {
+    "name": "ground_floor_areas",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 2,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "d924b33ef6d105aa": {
+    "name": "labelled_entities",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 2,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "9b0e57f10fe2bb91": {
+    "name": "light_actions",
+    "outcome": "fail",
+    "reason": "result differs from the reference solution",
+    "friction": [
+      "'Names of the actions' is ambiguous between the `service` identifier column and the human-readable `name` column; both are returned."
+    ],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: 'Names of the actions' is ambiguous between the `service` identifier column and the human-readable `name` column; both are returned."
+    ],
+    "attempts_used": 1
+  },
+  "628514963cd68eef": {
+    "name": "ha_version",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "5984f99d93b272eb": {
+    "name": "busiest_event_type",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "02d28ffde0d4d445": {
+    "name": "log_errors",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [
+      "Unclear whether 'contains ERROR' means log level ERROR or the substring anywhere in a line; used the documented LIKE '%ERROR%' substring filter (case-sensitive), which also matches ERROR appearing in message text."
+    ],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: Unclear whether 'contains ERROR' means log level ERROR or the substring anywhere in a line; used the documented LIKE '%ERROR%' substring filter (case-sensitive), which also matches ERROR appearing in message text."
+    ],
+    "attempts_used": 1
+  },
+  "89a07ee25ec98d6b": {
+    "name": "upcoming_events",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 2,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "f8d06918655c73c6": {
+    "name": "template_sun",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "ff1c503c8be19eaa": {
+    "name": "automation_activity",
+    "outcome": "fail",
+    "reason": "result differs from the reference solution",
+    "friction": [
+      "describe_table fails on table functions like logbook with 'no table' and doesn't redirect to describe_function, even though the orientation lists logbook as a table."
+    ],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 2,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 1,
+      "hit_ceiling": false,
+      "score": 92
+    },
+    "suggestions": [
+      "Agent looked up an object that doesn't exist \u2014 the metadata implies a name that isn't there; align docs/examples with the real schema.",
+      "Analyst noted: describe_table fails on table functions like logbook with 'no table' and doesn't redirect to describe_function, even though the orientation lists logbook as a table."
+    ],
+    "attempts_used": 1
+  },
+  "922c572b6ee32f8e": {
+    "name": "thermostat_lookup",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [
+      "The states table does not document climate-specific attribute names. The target setpoint is in attributes '$.temperature', and target_temp_low/target_temp_high are used in range modes. This had to be inferred from Home Assistant conventions."
+    ],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: The states table does not document climate-specific attribute names. The target setpoint is in attributes '$.temperature', and target_temp_low/target_temp_high are used in range modes. This had to be inferred from Home Assistant conventions."
+    ],
+    "attempts_used": 1
+  },
+  "18c29c31053c0fe6": {
+    "name": "live_state_changes",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "d8f16fffa3a6291f": {
+    "name": "coffee_on",
+    "outcome": "pass",
+    "reason": "check_sql asserted true",
+    "friction": [
+      "The final step asks for answer_sql, but call_service runs its action every time it is queried. Putting the write in answer_sql would perform it a second time. The protocol could allow a final answer with no answer_sql after a successful write."
+    ],
+    "queries": 1,
+    "grader": "check_sql",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: The final step asks for answer_sql, but call_service runs its action every time it is queried. Putting the write in answer_sql would perform it a second time. The protocol could allow a final answer with no answer_sql after a successful write."
+    ],
+    "attempts_used": 1
+  },
+  "692dce6028dfa565": {
+    "name": "daily_energy",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [
+      "statistics() does not say whether 'day'/'week'/'month' periods follow the instance's local time zone or UTC. Results come back in local time (-05:00), so UTC windows need hourly periods to be safe."
+    ],
+    "queries": 3,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 2,
+      "queries": 3,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: statistics() does not say whether 'day'/'week'/'month' periods follow the instance's local time zone or UTC. Results come back in local time (-05:00), so UTC windows need hourly periods to be safe."
+    ],
+    "attempts_used": 1
+  },
+  "e6c65956645fe834": {
+    "name": "fire_report_event",
+    "outcome": "fail",
+    "reason": "result differs from the reference solution",
+    "friction": [
+      "fire_event is a write, but the final answer format expects a re-runnable SELECT whose result is the answer. Re-running the real call would fire the event again, so answer_sql restates the confirmation already returned instead of calling fire_event a second time."
+    ],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: fire_event is a write, but the final answer format expects a re-runnable SELECT whose result is the answer. Re-running the real call would fire the event again, so answer_sql restates the confirmation already returned instead of calling fire_event a second time."
+    ],
+    "attempts_used": 1
+  },
+  "85eb4cbcffb3b91e": {
+    "name": "all_lights_off",
+    "outcome": "fail",
+    "reason": "check_sql asserted false",
+    "friction": [
+      "The task needs a write, but run_sql only allows read-only or session-local statements. A side-effecting call_service SELECT has no clearly sanctioned tool to run it, so it is given as answer_sql instead of being run.",
+      "call_service does not support correlated input, so it can't target 'all lights currently on' in one dynamic query. The entity_id list has to be read first and passed as a literal, which leaves a small gap where state could change in between. call_service_rows could do this per row, but no example shows it.",
+      "call_service is disabled unless writes are enabled, and the catalog metadata doesn't say whether this attachment has allow_writes on."
+    ],
+    "queries": 1,
+    "grader": "check_sql",
+    "path": {
+      "discovery_calls": 2,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: The task needs a write, but run_sql only allows read-only or session-local statements. A side-effecting call_service SELECT has no clearly sanctioned tool to run it, so it is given as answer_sql instead of being run.",
+      "Analyst noted: call_service does not support correlated input, so it can't target 'all lights currently on' in one dynamic query. The entity_id list has to be read first and passed as a literal, which leaves a small gap where state could change in between. call_service_rows could do this per row, but no example shows it.",
+      "Analyst noted: call_service is disabled unless writes are enabled, and the catalog metadata doesn't say whether this attachment has allow_writes on."
+    ],
+    "attempts_used": 1
+  },
+  "4002ed85df99fbed": {
+    "name": "energy_statistics",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 1,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [],
+    "attempts_used": 1
+  },
+  "f927d6232227483f": {
+    "name": "upcoming_events",
+    "outcome": "pass",
+    "reason": "result matches reference",
+    "friction": [
+      "calendar_events does not say whether events that started before start_time but are still running are included. That affects counts at the window boundary."
+    ],
+    "queries": 1,
+    "grader": "reference",
+    "path": {
+      "discovery_calls": 2,
+      "queries": 1,
+      "bind_errors": 0,
+      "requirement_errors": 0,
+      "runtime_errors": 0,
+      "blocked": 0,
+      "redundant_describes": 0,
+      "not_found": 0,
+      "hit_ceiling": false,
+      "score": 100
+    },
+    "suggestions": [
+      "Analyst noted: calendar_events does not say whether events that started before start_time but are still running are included. That affects counts at the window boundary."
+    ],
+    "attempts_used": 1
+  }
+}

@@ -128,50 +128,113 @@ SCHEMA_DOC_MD = (
 )
 
 AGENT_TEST_TASKS = [
-    {"name": "lights_on", "prompt": "Using the home_assistant catalog, how many lights are on right now?"},
+    {
+        "name": "lights_on",
+        "prompt": "How many lights are on right now? Return one number.",
+    },
     {
         "name": "entities_per_domain",
-        "prompt": "In Home Assistant, which entity domain has the most entities, and how many does it have?",
+        "prompt": "Which entity domain has the most entities? Return the domain and its entity count.",
     },
     {
         "name": "entities_in_area",
-        "prompt": "Which Home Assistant entities are in the area named 'Living Room'? List their entity ids.",
+        "prompt": (
+            "List the entity ids of every entity in the area named 'Living Room', including entities "
+            "that are in it through their device."
+        ),
     },
     {
         "name": "temperature_history",
-        "prompt": "What was the highest outside temperature (sensor.outside_temperature) in the last 24 hours?",
+        "prompt": (
+            "What was the highest recorded value of sensor.outside_temperature in the last 24 hours? Return one number."
+        ),
     },
-    {"name": "signify_devices", "prompt": "How many devices made by Signify are registered in Home Assistant?"},
-    {"name": "ground_floor_areas", "prompt": "Which areas are on the floor named 'Ground Floor'?"},
-    {"name": "labelled_entities", "prompt": "Which entities carry the label named 'Energy hog'?"},
-    {"name": "broken_integrations", "prompt": "Which configured integrations are not loaded, and why?"},
-    {"name": "light_actions", "prompt": "Which actions (services) can be performed on lights?"},
-    {"name": "ha_version", "prompt": "Which version of Home Assistant is running, and in which time zone?"},
-    {"name": "upcoming_events", "prompt": "How many events does each calendar have in the next 7 days?"},
+    {
+        "name": "signify_devices",
+        "prompt": "How many devices made by Signify are registered? Return one number.",
+    },
+    {
+        "name": "ground_floor_areas",
+        "prompt": "List the names of the areas on the floor named 'Ground Floor'.",
+    },
+    {
+        "name": "labelled_entities",
+        "prompt": "List the entity ids of the entities that carry the label named 'Energy hog'.",
+    },
+    {
+        "name": "broken_integrations",
+        "prompt": "Which configured integrations are not loaded? Return each one's domain and the reason it gives.",
+    },
+    {
+        "name": "light_actions",
+        "prompt": "List the names of the actions (services) in the light domain.",
+    },
+    {
+        "name": "ha_version",
+        "prompt": (
+            "Which version of Home Assistant is running, and in which time zone? Return the version and the time zone."
+        ),
+    },
+    {
+        "name": "upcoming_events",
+        "prompt": (
+            "How many calendar events does each calendar have in the next 7 days from now? Return the "
+            "calendar entity id and the event count."
+        ),
+    },
     {
         "name": "busiest_event_type",
-        "prompt": "Which event type on the Home Assistant event bus has the most listeners?",
+        "prompt": "Which event type on the event bus has the most listeners? Return the event type.",
     },
     {
         "name": "live_state_changes",
-        "prompt": "Watch the live event bus for two seconds. How many state_changed events fired?",
+        "prompt": "Listen to the live event bus for 2 seconds. How many state_changed events fired? Return one number.",
     },
-    {"name": "log_errors", "prompt": "How many ERROR lines are in the Home Assistant log?"},
-    {"name": "automation_activity", "prompt": "Which automation caused the most logbook entries in the last 24 hours?"},
+    {
+        "name": "log_errors",
+        "prompt": "How many lines of the Home Assistant log contain ERROR? Return one number.",
+    },
+    {
+        "name": "automation_activity",
+        "prompt": (
+            "Which automation caused the most logbook entries in the last 24 hours? Return the automation's entity id."
+        ),
+    },
     {
         "name": "daily_energy",
-        "prompt": "Using long-term statistics, how much energy (kWh) did the energy meter use yesterday?",
+        "prompt": (
+            "Using long-term statistics, how much energy did the energy meter consume from 2026-03-01 "
+            "00:00 UTC to 2026-03-08 00:00 UTC? Return one number in kWh, rounded to 2 decimals."
+        ),
     },
-    {"name": "template_sun", "prompt": "Use a Home Assistant template to get the state of sun.sun."},
+    {
+        "name": "energy_statistics",
+        "prompt": "Which long-term statistics measure energy? List their statistic ids.",
+    },
+    {
+        "name": "template_sun",
+        "prompt": "Render the Home Assistant template {{ states('sun.sun') }} and return the result.",
+    },
     {
         "name": "thermostat_lookup",
-        "prompt": "What is the current state of climate.thermostat and its target temperature attribute?",
+        "prompt": (
+            "What is the current state of climate.thermostat, and its target temperature? Return the "
+            "state and the target temperature as a number."
+        ),
     },
-    {"name": "coffee_off", "prompt": "Turn off the coffee maker (switch.coffee_maker)."},
-    {"name": "all_lights_off", "prompt": "Turn off every light that is on, and report which ones succeeded."},
+    {
+        "name": "coffee_on",
+        "prompt": "Turn on the coffee maker (switch.coffee_maker).",
+    },
+    {
+        "name": "all_lights_off",
+        "prompt": "Turn off every light that is currently on.",
+    },
     {
         "name": "fire_report_event",
-        "prompt": "Fire a Home Assistant event of type 'vgi_report_ready' with data {\"rows\": 3}.",
+        "prompt": (
+            "Fire an event of type 'vgi_report_ready' with the data {\"rows\": 3}, and return the confirmation message."
+        ),
     },
 ]
 

@@ -25,3 +25,10 @@ ignore = [
 #   vgi-lint lint --baseline vgi-lint-baseline --update-baseline
 # and uncomment the next line. Only new findings fail after that.
 # baseline = "vgi-lint-baseline"
+
+# Write tasks (coffee_on, all_lights_off) are graded by their effect with check_sql. A grader
+# that calls the action would perform the write itself, so no grader names these functions.
+[per_object."home_assistant.main.call_service*"]
+ignore = [
+  { code = "VGI520", kind = "domain-exemption", reason = "write functions are exercised by agent tasks graded by effect (check_sql); naming them in a grader would perform the write" },
+]

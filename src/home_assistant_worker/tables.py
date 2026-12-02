@@ -8,7 +8,9 @@ current state of the house.
 
 from __future__ import annotations
 
+import datetime as dt
 import json
+import re
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
@@ -33,6 +35,7 @@ from .convert import (
     split_entity_id,
     str_list,
     to_json,
+    zone,
 )
 from .meta import column, json_column, object_tags
 
@@ -505,6 +508,13 @@ class ConfigSource(_Source):
             column("safe_mode", pa.bool_(), "Whether custom integrations are disabled."),
             column("components", STR_LIST, "Loaded integrations and platforms, sorted."),
             json_column("unit_system", "Every unit of the configured unit system, as a JSON object."),
+            column(
+                "writes_enabled",
+                pa.bool_(),
+                "Whether this attachment may perform actions (allow_writes); call_service, "
+                "call_service_rows and fire_event fail when false.",
+                nullable=False,
+            ),
         ]
     )
 
@@ -533,6 +543,7 @@ class ConfigSource(_Source):
                 "safe_mode": c.get("safe_mode"),
                 "components": sorted(str_list(c.get("components")) or []),
                 "unit_system": to_json(units),
+                "writes_enabled": conn.allow_writes,
             }
         ]
 
@@ -651,7 +662,21 @@ class ErrorLogSource(_Source):
     FIXED_SCHEMA: ClassVar[pa.Schema] = pa.schema(
         [
             column("line_number", pa.int32(), "1-based line number in the log.", nullable=False),
-            column("line", pa.string(), "One line of home-assistant.log."),
+            column(
+                "entry_line_number",
+                pa.int32(),
+                "1-based line number of the line that starts this log entry; a traceback's lines share it.",
+                nullable=False,
+            ),
+            column("logged_at", TS, "When the entry was logged; NULL on continuation lines."),
+            column(
+                "log_level",
+                pa.string(),
+                "DEBUG, INFO, WARNING, ERROR or CRITICAL; NULL on continuation lines (tracebacks).",
+            ),
+            column("logger", pa.string(), "Logger name, e.g. 'homeassistant.components.nest'."),
+            column("message", pa.string(), "The message after the logger name, or the whole continuation line."),
+            column("line", pa.string(), "The raw line of home-assistant.log."),
         ]
     )
 
@@ -665,7 +690,41 @@ class ErrorLogSource(_Source):
     def rows(cls, conn: Connection) -> list[dict[str, Any]]:
         """Read ``GET /api/error_log`` (administrators only)."""
         text = RestClient(conn).get_text("/api/error_log")
-        return [{"line_number": i, "line": line} for i, line in enumerate(text.splitlines(), start=1)]
+        local: dt.tzinfo | None = None  # Home Assistant's zone, for lines without an offset
+        rows: list[dict[str, Any]] = []
+        entry = 1
+        for number, line in enumerate(text.splitlines(), start=1):
+            m = LOG_LINE.match(line)
+            if m is None:
+                rows.append({"line_number": number, "entry_line_number": entry, "message": line, "line": line})
+                continue
+            entry = number
+            stamp = dt.datetime.fromisoformat(m["time"] + (m["offset"] or ""))
+            if stamp.tzinfo is None:
+                if local is None:
+                    config = RestClient(conn).get_json("/api/config") or {}
+                    local = zone(opt_str(config.get("time_zone")))
+                stamp = stamp.replace(tzinfo=local)
+            rows.append(
+                {
+                    "line_number": number,
+                    "entry_line_number": number,
+                    "logged_at": stamp,
+                    "log_level": m["level"],
+                    "logger": m["logger"],
+                    "message": m["message"],
+                    "line": line,
+                }
+            )
+        return rows
+
+
+# 2026-12-02 13:31:31.436-05:00 WARNING (MainThread) [homeassistant.loader] message
+# (Home Assistant before 2026.x wrote no UTC offset: that time is in its own zone.)
+LOG_LINE = re.compile(
+    r"^(?P<time>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?)(?P<offset>Z|[+-]\d{2}:?\d{2})? "
+    r"(?P<level>DEBUG|INFO|WARNING|ERROR|CRITICAL) \((?P<thread>[^)]*)\) \[(?P<logger>[^\]]+)\] ?(?P<message>.*)$"
+)
 
 
 # --------------------------------------------------------------------- the tables
@@ -745,7 +804,11 @@ TABLES: list[Table] = [
             "(GET /api/states). `state` is text ('on', 'off', '21.5', 'unavailable'); `state_numeric` is the "
             "same value as a `DOUBLE` when it parses as a number, else NULL, so aggregate with it. `domain` is "
             "the entity_id prefix (sensor, light, switch, binary_sensor, climate, ...). `attributes` is JSON: "
-            "read fields with `attributes->>'$.brightness'`. Join `entities` on entity_id for area/device/"
+            "read fields with `attributes->>'$.brightness'`. Common attributes: friendly_name and unit_of_measurement "
+            "everywhere; lights have brightness (0-255) and color_mode; climate entities have temperature (the "
+            "target setpoint), current_temperature, hvac_action, and target_temp_low/target_temp_high in range "
+            "modes. A group (e.g. a light group) lists its members in attributes '$.entity_id', so count physical "
+            "lights with `attributes->>'$.entity_id' IS NULL`. Join `entities` on entity_id for area/device/"
             "labels, or use the `entity_details` view, which does those joins for you."
         ),
         doc_md=(
@@ -969,14 +1032,20 @@ TABLES: list[Table] = [
         title="Home Assistant Log",
         keywords="log, error log, warnings, troubleshooting, home-assistant.log",
         doc_llm=(
-            "The raw lines of home-assistant.log (GET /api/error_log), one row per line with its number. "
-            "Requires a token belonging to an administrator. Filter with `line LIKE '%ERROR%'`."
+            "The lines of home-assistant.log (GET /api/error_log), one row per line, parsed into logged_at, "
+            "log_level, logger and message. Count or filter entries with log_level = 'ERROR' (not LIKE on "
+            "line, which also matches the word in messages). Traceback lines have NULL log_level and share the "
+            "entry_line_number of the entry they belong to. Requires a token belonging to an administrator."
         ),
-        doc_md="## error_log\n\nThe lines of `home-assistant.log`. Administrators only.",
+        doc_md=(
+            "## error_log\n\nThe lines of `home-assistant.log`, parsed into time, level, logger and message. "
+            "Administrators only."
+        ),
         examples=[
             (
-                "The last 20 error lines",
-                f"SELECT line FROM {Q}.error_log WHERE line LIKE '%ERROR%' ORDER BY line_number DESC LIMIT 20",
+                "Errors and warnings per integration",
+                f"SELECT logger, log_level, count(*) AS entries FROM {Q}.error_log "
+                "WHERE log_level IN ('ERROR', 'WARNING') GROUP BY logger, log_level ORDER BY entries DESC",
             )
         ],
         primary_key=("line_number",),

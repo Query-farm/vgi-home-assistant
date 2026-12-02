@@ -51,7 +51,7 @@ tasks:
     reference_sql: "SELECT count(*) FROM home_assistant.main.events(event_type := 'state_changed', duration_seconds := 2)"
     ignore_column_names: true
   - name: log_errors
-    reference_sql: "SELECT count(*) FROM home_assistant.main.error_log WHERE line LIKE '%ERROR%'"
+    reference_sql: "SELECT count(*) FROM home_assistant.main.error_log WHERE log_level = 'ERROR'"
     ignore_column_names: true
   - name: automation_activity
     reference_sql: "SELECT context_entity_id FROM home_assistant.main.logbook(start_time := now() - INTERVAL 24 HOUR) WHERE context_entity_id LIKE 'automation.%' GROUP BY context_entity_id ORDER BY count(*) DESC LIMIT 1"

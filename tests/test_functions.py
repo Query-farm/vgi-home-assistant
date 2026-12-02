@@ -365,3 +365,21 @@ def test_statistics_through_worker(client: Client) -> None:
 def test_writes_are_refused_without_opt_in(client: Client) -> None:
     with pytest.raises(Exception, match="allow_writes"):
         _table(client, "call_service", "light", "turn_off", entity_id="light.kitchen_lights")
+
+
+def test_log_line_parses_both_timestamp_formats() -> None:
+    """2026.x writes a UTC offset; older versions wrote local time; tracebacks don't match."""
+    from home_assistant_worker.tables import LOG_LINE
+
+    new = LOG_LINE.match("2026-12-02 13:31:31.436-05:00 WARNING (MainThread) [aiohttp_fast_zlib] zlib missing")
+    assert new is not None
+    assert (new["offset"], new["level"], new["logger"], new["message"]) == (
+        "-05:00",
+        "WARNING",
+        "aiohttp_fast_zlib",
+        "zlib missing",
+    )
+    old = LOG_LINE.match("2026-01-01 00:00:02.000 ERROR (SyncWorker_3) [homeassistant.components.nest] Unable")
+    assert old is not None and old["offset"] is None and old["level"] == "ERROR"
+    assert LOG_LINE.match("Traceback (most recent call last):") is None
+    assert LOG_LINE.match('  File "x.py", line 1, in f') is None

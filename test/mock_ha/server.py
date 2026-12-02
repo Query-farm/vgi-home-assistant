@@ -543,7 +543,11 @@ CALENDAR_EVENTS = [
 ERROR_LOG = (
     "2026-01-01 00:00:01.000 INFO (MainThread) [homeassistant.setup] Setting up hue\n"
     "2026-01-01 00:00:02.000 ERROR (MainThread) [homeassistant.components.nest] Unable to connect\n"
-    "2026-01-01 00:00:03.000 WARNING (MainThread) [homeassistant.loader] Custom integration found\n"
+    "Traceback (most recent call last):\n"
+    '  File "/usr/src/homeassistant/components/nest/__init__.py", line 42, in async_setup_entry\n'
+    "TimeoutError\n"
+    # Home Assistant 2026.x writes the UTC offset; older versions wrote local time without one.
+    "2026-01-01 00:00:03.000+01:00 WARNING (MainThread) [homeassistant.loader] Custom integration found\n"
 )
 
 # ---------------------------------------------------------- generated history

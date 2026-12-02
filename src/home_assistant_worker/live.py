@@ -130,8 +130,10 @@ class CalendarEvents(TableFunctionGenerator[CalendarEventsArgs, CalendarCursor])
                     "Events from Home Assistant calendar entities between `start_time` (default now) and "
                     "`end_time` (default 7 days later). `calendars` is an entity id, a comma list, or a glob "
                     "('calendar.*' for every calendar; ids are in the calendars table). Recurring events are "
-                    "expanded into one row per occurrence. All-day events have all_day = true and start at "
-                    "midnight in Home Assistant's configured time zone."
+                    "expanded into one row per occurrence. Every event that overlaps the window is returned, "
+                    "including one that started before start_time and is still running; filter on start_time "
+                    "to count only events that begin inside it. All-day events have all_day = true and start "
+                    "at midnight in Home Assistant's configured time zone."
                 ),
                 doc_md=(
                     "## calendar_events(calendars, start_time := now(), end_time := ...)\n\n"

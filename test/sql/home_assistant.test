@@ -178,10 +178,30 @@ sensor.energy_consumption	energy	false	true	none
 sensor.living_room_temperature	temperature	true	false	arithmetic
 sensor.outside_temperature	temperature	true	false	arithmetic
 
-query IT
-SELECT line_number, regexp_extract(line, '\] (.*)$', 1) FROM home_assistant.main.error_log WHERE line LIKE '%ERROR%';
+# Lines are parsed; a traceback's lines share the entry_line_number of the entry they belong to.
+# Line 1-2 have no UTC offset (older Home Assistant): they are read in its zone, Europe/Amsterdam.
+query IITTTT
+SELECT line_number, entry_line_number, log_level, logger, left(trim(message), 20),
+       strftime(logged_at, '%Y-%m-%d %H:%M:%S')
+FROM home_assistant.main.error_log ORDER BY line_number;
 ----
-2	Unable to connect
+1	1	INFO	homeassistant.setup	Setting up hue	2025-12-31 23:00:01
+2	2	ERROR	homeassistant.components.nest	Unable to connect	2025-12-31 23:00:02
+3	2	NULL	NULL	Traceback (most rece	NULL
+4	2	NULL	NULL	File "/usr/src/homea	NULL
+5	2	NULL	NULL	TimeoutError	NULL
+6	6	WARNING	homeassistant.loader	Custom integration f	2025-12-31 23:00:03
+
+query I
+SELECT count(*) FROM home_assistant.main.error_log WHERE log_level = 'ERROR';
+----
+1
+
+# A read-only attachment says so.
+query T
+SELECT writes_enabled FROM home_assistant.main.config;
+----
+false
 
 # ------------------------------------------------------- entity_details (view)
 

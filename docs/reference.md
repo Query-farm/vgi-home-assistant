@@ -27,11 +27,11 @@ environment variable, which suits servers and containers.
 | `areas` · `floors` · `labels` | registries (WS) | area / floor / label |
 | `integrations` | `config_entries/get` (WS) | config entry, with `state` (`loaded`, `setup_retry`, …) and `reason` |
 | `services` | `GET /api/services` | action: fields, target, whether it returns data |
-| `config` | `GET /api/config` | the instance (exactly one row): version, location, time zone, units |
+| `config` | `GET /api/config` | the instance (exactly one row): version, location, time zone, units, and `writes_enabled` for this attachment |
 | `calendars` | `GET /api/calendars` | calendar entity |
 | `event_types` | `GET /api/events` | event type and its listener count |
 | `statistic_ids` | `recorder/list_statistic_ids` (WS) | long-term statistic |
-| `error_log` | `GET /api/error_log` | line of `home-assistant.log` (administrators only) |
+| `error_log` | `GET /api/error_log` | line of `home-assistant.log`, parsed into `logged_at`, `log_level`, `logger`, `message`; traceback lines share their entry's `entry_line_number` (administrators only) |
 
 **View** `entity_details` joins `states` with the entity, device, area and floor registries.
 An entity's area is its own if set, otherwise its device's, exactly as the Home Assistant UI

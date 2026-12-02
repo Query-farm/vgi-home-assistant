@@ -430,5 +430,533 @@
       "Mention the to_json/tojson filter as the way to return structured results that can be parsed with DuckDB JSON functions, and note that whitespace and newlines in the rendered output are kept as-is."
     ],
     "summary": "The richest and most agent-friendly doc of the three, but it should warn about per-row template construction and say how to get structured output."
+  },
+  "210e1d6de3dec330": {
+    "object": "home_assistant",
+    "kind": "catalog",
+    "scores": {
+      "accuracy": 5,
+      "clarity": 5,
+      "completeness": 4,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "In doc_llm, name the key objects for each data kind (e.g. states / entity_details for live data, history(), statistics(), logbook() for recorded data, call_service for actions). An agent can then map a question to an object without first listing the schema.",
+      "doc_md omits the entity_details view, which doc_llm presents as the main join point. Add one sentence to doc_md so both audiences learn the recommended entry point.",
+      "State whether glob patterns in entity-id arguments are case-sensitive, and what happens when a pattern matches nothing (an empty result or an error)."
+    ],
+    "summary": "Strong, well-scoped catalog overview with retention, write-gating and JSON/time conventions; it would be better if it named the concrete objects."
+  },
+  "d896e01357230ecc": {
+    "object": "home_assistant.main",
+    "kind": "schema",
+    "scores": {
+      "accuracy": 5,
+      "clarity": 5,
+      "completeness": 4,
+      "audience_fit": 5
+    },
+    "suggestions": [
+      "Say which object state_numeric lives on (e.g. 'states.state_numeric and entity_details.state_numeric'). Also say whether it is NULL for non-numeric states such as 'unavailable' or 'unknown'.",
+      "Name the history functions and the action function in doc_llm, so the routing advice (tables for now, history for past, actions only on explicit request) points at callable identifiers.",
+      "Add one line on how live tables relate to the auxiliary tables (config, services, statistic_ids, error_log, calendars). Example: 'use services to discover call_service arguments; use statistic_ids before statistics()'."
+    ],
+    "summary": "Excellent agent-oriented routing guidance; it needs concrete object names to be fully actionable."
+  },
+  "6ae900b27fce6ff9": {
+    "object": "home_assistant.main.error_log",
+    "kind": "table",
+    "scores": {
+      "accuracy": 5,
+      "clarity": 4,
+      "completeness": 3,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "Warn that multi-line entries such as Python tracebacks span several rows, and that only the first row contains 'ERROR'. Suggest pulling nearby line_number ranges to see the full traceback.",
+      "Note that timestamps are embedded in the line text (no parsed timestamp column), and that home-assistant.log covers only the current run because it is rotated on restart. Agents should not expect older history here.",
+      "Document what a non-admin token produces (an error versus an empty table). An agent can then explain the failure instead of reporting 'no errors'."
+    ],
+    "summary": "Accurate and concise, but missing caveats about multi-line entries, log rotation and embedded timestamps."
+  },
+  "9cc89a68187f7727": {
+    "object": "home_assistant.main.statistic_ids",
+    "kind": "table",
+    "scores": {
+      "accuracy": 5,
+      "clarity": 4,
+      "completeness": 4,
+      "audience_fit": 5
+    },
+    "suggestions": [
+      "State whether statistics() returns values in unit_of_measurement or display_unit_of_measurement. Agents will otherwise mislabel converted values.",
+      "Explain how mean_type relates to has_mean: whether has_mean is true exactly when mean_type is not 'none', and that circular means (e.g. wind direction) must not be averaged arithmetically.",
+      "Clarify that 'domain:name' ids are external statistics whose source is not 'recorder', and have no matching row in the live entity tables."
+    ],
+    "summary": "Clear catalog of long-term statistics with good mean/sum guidance; the unit semantics for statistics() output need pinning down."
+  },
+  "25b0821d78353ad1": {
+    "object": "home_assistant.main.config",
+    "kind": "table",
+    "scores": {
+      "accuracy": 5,
+      "clarity": 4,
+      "completeness": 4,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "Clarify that the `state` column is Home Assistant's core run state and not an entity state, to avoid confusion with states.state.",
+      "List the keys of the unit_system JSON (e.g. mass, volume, pressure, wind_speed, accumulated_precipitation). Give an example such as unit_system ->> '$.pressure'.",
+      "Add an example that checks whether an integration is loaded, e.g. list_contains(components, 'mqtt'). Note that components mixes integrations ('mqtt') with platform entries ('sensor.mqtt')."
+    ],
+    "summary": "Accurate one-row instance description; better guidance is needed on the ambiguous state column, the unit_system keys and the components format."
+  },
+  "9e912cf6a5bbbd0a": {
+    "object": "home_assistant.main.services",
+    "kind": "table",
+    "scores": {
+      "accuracy": 4,
+      "clarity": 4,
+      "completeness": 4,
+      "audience_fit": 5
+    },
+    "suggestions": [
+      "Show the JSON path for a field definition. The fields object is keyed by field name, so use e.g. fields ->> '$.brightness_pct.selector'. The generic '$.field' hint is misleading here.",
+      "Say whether field_names includes fields nested in collapsible sections (e.g. light.turn_on's advanced fields), or only top-level ones.",
+      "Add an example that links this table to call_service, showing how domain, service, field_names and target map onto call_service's arguments."
+    ],
+    "summary": "Good discovery table for actions; the JSON access guidance for nested fields and the link to call_service need tightening."
+  },
+  "b49d5191cab1ceb6": {
+    "object": "home_assistant.main.floors",
+    "kind": "table",
+    "scores": {
+      "accuracy": 4,
+      "clarity": 5,
+      "completeness": 3,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "Note that level is user-assigned and may be NULL. Home Assistant does not enforce '0 = ground', so ORDER BY level should handle NULLs.",
+      "Document the relationship to areas (area floor_id \u2192 floors.floor_id) and to entity_details. Point agents to entity_details for 'which devices are on the first floor' questions.",
+      "Mention that aliases helps match user phrasing (e.g. 'upstairs', 'basement') to a floor, and give an example using list_contains(aliases, ...)."
+    ],
+    "summary": "Clean and clear, but it omits nullability of level and the join path to areas and entities."
+  },
+  "7ecb97bb086cda03": {
+    "object": "home_assistant.main.calendars",
+    "kind": "table",
+    "scores": {
+      "accuracy": 5,
+      "clarity": 4,
+      "completeness": 2,
+      "audience_fit": 3
+    },
+    "suggestions": [
+      "Summarize calendar_events()'s arguments here: which time range parameters it takes, their defaults, and whether it accepts globs or comma-separated lists of calendar ids. Agents can then call it without another lookup.",
+      "Note that each calendar is also an entity in states/entity_details, whose state is 'on' while an event is in progress. This is a cheaper way to answer 'is anything happening now?'.",
+      "Clarify whether name is the entity's friendly name, and whether disabled or unavailable calendar entities are listed."
+    ],
+    "summary": "Accurate but thin; it needs calendar_events() usage details and the link to the calendar entity's live state."
+  },
+  "24a0c39b64e7d46b": {
+    "object": "home_assistant.main.labels",
+    "kind": "table",
+    "scores": {
+      "accuracy": 5,
+      "clarity": 5,
+      "completeness": 3,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "State in doc_llm that the `labels` list columns hold `label_id`, not `name`, and give a join for name-based lookups: `SELECT e.entity_id FROM entities e JOIN labels l ON list_contains(e.labels, l.label_id) WHERE l.name = 'Energy hog'`.",
+      "Mention that `entity_details.labels` exposes entity labels directly, and say whether it includes labels inherited from the entity's device or area (it appears not to).",
+      "Say which columns may be NULL (`color`, `icon`, `description`). Also note that `color` mixes named colors and hex strings, so it should not be compared as a single format."
+    ],
+    "summary": "Clear, compact label registry docs; needs an id-vs-name join example and nullability notes."
+  },
+  "886fe37b7ec39d6c": {
+    "object": "home_assistant.main.integrations",
+    "kind": "table",
+    "scores": {
+      "accuracy": 4,
+      "clarity": 4,
+      "completeness": 3,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "The example and doc_md use `WHERE state <> 'loaded'`, which also returns disabled entries (state 'not_loaded' with `disabled_by` set). Recommend `WHERE state <> 'loaded' AND disabled_by IS NULL` to find genuinely broken integrations, and list the full state enum (`not_loaded`, `setup_error`, `setup_retry`, `setup_in_progress`, `migration_error`, `failed_unload`).",
+      "doc_llm mentions only the entities join. Add the device joins too: `devices.primary_config_entry = entry_id` and `list_contains(devices.config_entries, entry_id)`.",
+      "Fix the `supports_unload` comment: it says 'reloaded without a restart', but the column is about unloading. Also clarify that `domain` here is the integration domain, the same value space as `entities.platform`, not the entity domain in `states.domain`."
+    ],
+    "summary": "Good health-check guidance, but the example query over-reports disabled entries and the device join paths are missing."
+  },
+  "f6b7baa0c3be12ef": {
+    "object": "home_assistant.main.areas",
+    "kind": "table",
+    "scores": {
+      "accuracy": 4,
+      "clarity": 4,
+      "completeness": 4,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "Remove 'and zones' from the comment. In Home Assistant, zones are separate geographic `zone.*` entities, not areas, so an agent may wrongly look for zones here.",
+      "Note that `temperature_entity_id` and `humidity_entity_id` join `states.entity_id`, e.g. for 'temperature per room' queries. Also note that `floor_id` is NULL for areas not assigned to a floor.",
+      "Point agents to `entity_details` for per-area entity questions, since entity area resolution falls back to the device's area. A plain join on `entities.area_id` misses most entities."
+    ],
+    "summary": "Solid area registry docs; the 'zones' wording is misleading and the sensor/floor relationships could be spelled out."
+  },
+  "a9995633f39554f7": {
+    "object": "home_assistant.main.entities",
+    "kind": "table",
+    "scores": {
+      "accuracy": 5,
+      "clarity": 4,
+      "completeness": 4,
+      "audience_fit": 5
+    },
+    "suggestions": [
+      "Give the actual shape of `categories`: keyed by scope, e.g. `{\"automation\": \"<category_id>\"}`. Show a concrete accessor like `categories->>'$.automation'`, and state that categories are not in the `labels` table.",
+      "Clarify the `area_id` NULL semantics: NULL means 'inherit the device's area' only when `device_id` is set. Otherwise the entity has no area. Point to `entity_details` for the resolved area.",
+      "Explain which name to show: `name` (user override) else `original_name`. When `has_entity_name` is true, the displayed name is prefixed with the device name."
+    ],
+    "summary": "Strong registry docs with good join and LEFT JOIN guidance; JSON column shapes and name resolution could be more concrete."
+  },
+  "d4bcd773f4e71c8e": {
+    "object": "home_assistant.main.devices",
+    "kind": "table",
+    "scores": {
+      "accuracy": 3,
+      "clarity": 4,
+      "completeness": 4,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "`identifiers` and `connections` are JSON arrays of pairs, so the boilerplate hint `->> '$.field'` does not apply. Replace it with array access, e.g. `identifiers->>'$[0][1]'`, or an unnest pattern such as `SELECT * FROM devices, json_each(identifiers)`.",
+      "Show how to filter devices by integration through the list column: `list_contains(config_entries, i.entry_id)` joined to `integrations`, versus `primary_config_entry` for the main owner.",
+      "Note that the device's `area_id` is the fallback for entities without their own area. Also note that `via_device_id` can be self-joined to list devices behind each hub, e.g. `devices d JOIN devices hub ON d.via_device_id = hub.id`."
+    ],
+    "summary": "Well-described device registry, but the JSON access hint is wrong for the array-of-pairs columns."
+  },
+  "78967667a2bf86c4": {
+    "object": "home_assistant.main.event_types",
+    "kind": "table",
+    "scores": {
+      "accuracy": 5,
+      "clarity": 4,
+      "completeness": 2,
+      "audience_fit": 3
+    },
+    "suggestions": [
+      "doc_llm references `events()` without its signature or behavior. Give the fully qualified name, its arguments (e.g. event_type filter, duration/limit), and whether it blocks while streaming.",
+      "State that `listener_count` is a point-in-time snapshot of internal subscribers (automations, integrations, frontend), not a measure of how often the event fires.",
+      "Add a use case to guide selection, e.g. 'use to discover valid event_type values before calling events() or writing an event trigger'."
+    ],
+    "summary": "Accurate but thin; the linked events() function and the meaning of listener_count need explanation."
+  },
+  "aab38a48fab4036d": {
+    "object": "home_assistant.main.states",
+    "kind": "table",
+    "scores": {
+      "accuracy": 4,
+      "clarity": 5,
+      "completeness": 4,
+      "audience_fit": 5
+    },
+    "suggestions": [
+      "The `domain` column comment says 'Integration domain', which is wrong. It is the entity domain (sensor, light, ...), while the integration is `entities.platform`. Fix this to avoid confusion with `integrations.domain`.",
+      "Warn that aggregating `state_numeric` across entities requires filtering on `unit_of_measurement` and/or `device_class`, because units differ. Also note that 'unavailable' and 'unknown' become NULL, and 'on'/'off' are not converted.",
+      "Note that the brightness in the example is 0\u2013255, not a percentage. Also note that disabled entities have no row here, so `states` alone cannot find disabled entities."
+    ],
+    "summary": "Excellent live-state docs with good numeric/JSON guidance; the domain comment is mislabeled and unit-mixing caveats are missing."
+  },
+  "9a46700015d95fd6": {
+    "object": "home_assistant.main.entity_details",
+    "kind": "view",
+    "scores": {
+      "accuracy": 4,
+      "clarity": 5,
+      "completeness": 4,
+      "audience_fit": 5
+    },
+    "suggestions": [
+      "Rows come from `states`, and disabled entities have no state, so `disabled_by` is almost always NULL here. Say so, and point to `entities` for listing disabled entities.",
+      "State that registry-derived columns (`area_*`, `device_*`, `platform`, `labels`) are NULL for entities not in the registry, e.g. YAML entities without a unique_id. Also say whether `labels` includes device or area labels (it appears to be entity labels only).",
+      "In the battery example, add `AND unit_of_measurement = '%'` so it does not match non-percentage battery sensors such as voltage."
+    ],
+    "summary": "The best entry point for room/device questions, well explained; clarify NULL behavior for unregistered entities and the misleading disabled_by column."
+  },
+  "e1791ead2f077859": {
+    "object": "home_assistant.main.statistics",
+    "kind": "table_function",
+    "scores": {
+      "accuracy": 3,
+      "clarity": 4,
+      "completeness": 3,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "Correct 'kept indefinitely' for period '5minute'. In Home Assistant, 5-minute short-term statistics are purged with the recorder (purge_keep_days). Only hour and coarser periods are long-term. State this in doc_llm, doc_md and the period parameter description.",
+      "Add the defaults to the parameter descriptions: period defaults to 'hour', and statistic_ids is the required first positional argument. Also say what `sum` means (cumulative meter total since the statistic began) and that `state`/`sum`/`change` are NULL for measurement statistics, while mean/min/max are NULL for meters.",
+      "Name the output columns and their units: the \"start\"/\"end\" period boundaries (are they half-open?) and where the unit comes from (for example a unit_of_measurement column or the statistic_ids table). Copy the reserved-word quoting note into doc_md."
+    ],
+    "summary": "Strong guidance on measurements vs meters and the reserved words, but it wrongly says 5-minute data is kept forever and leaves out the output columns and units."
+  },
+  "c26d74bce9c1e00b": {
+    "object": "home_assistant.main.logbook",
+    "kind": "table_function",
+    "scores": {
+      "accuracy": 4,
+      "clarity": 4,
+      "completeness": 3,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "List the output columns and their types. The examples use \"when\", name, message and context_entity_id; also name the other context_* columns (for example context_user_id, context_event_type, context_service) and the entity_id/state columns, if they exist.",
+      "Restate the entity_ids syntax inline (single id, comma list, or glob) and say whether globs match only current entities. Avoid only referring to history's entity_ids, so the text stands alone.",
+      "Give an example of an entry triggered by a UI user and how it appears (user id, not name?). Note that context columns can be NULL when the cause is unknown or external."
+    ],
+    "summary": "Clear purpose and a good 'why did X happen' framing, but it doesn't list its output columns and depends on a cross-reference for the filter syntax."
+  },
+  "00ef35a715f077ca": {
+    "object": "home_assistant.main.history",
+    "kind": "table_function",
+    "scores": {
+      "accuracy": 3,
+      "clarity": 4,
+      "completeness": 4,
+      "audience_fit": 5
+    },
+    "suggestions": [
+      "Fix the parameter_types order. It lists [VARCHAR, BOOLEAN, TSTZ, BOOLEAN, TSTZ], but the parameters in order (entity_ids, end_time, include_attributes, significant_changes_only, start_time) imply [VARCHAR, TSTZ, BOOLEAN, BOOLEAN, TSTZ]. Agents binding by position could pass a timestamp to a boolean.",
+      "State the defaults for significant_changes_only and include_attributes. Name the attributes output column. Say that state_numeric is NULL for non-numeric states such as 'unavailable' and 'unknown'.",
+      "Warn that glob patterns are 'matched against current entities', so history for deleted or renamed entities needs an exact id, if that is supported."
+    ],
+    "summary": "Excellent agent guidance (retention, the first-row semantics, the pointer to statistics()), undermined by a mismatched parameter_types order."
+  },
+  "fa8cc2734065a662": {
+    "object": "home_assistant.main.call_service",
+    "kind": "table_function",
+    "scores": {
+      "accuracy": 3,
+      "clarity": 5,
+      "completeness": 4,
+      "audience_fit": 5
+    },
+    "suggestions": [
+      "Fix parameter_types. It lists [VARCHAR, VARCHAR, BOOLEAN, VARCHAR, VARCHAR], which makes `data` BOOLEAN and `return_response` VARCHAR. It should be [VARCHAR, VARCHAR, VARCHAR, VARCHAR, BOOLEAN] to match the parameter list.",
+      "Document the output columns (entity_id, state, service_response, and any attributes or last_changed). Explain that service_response is JSON and is NULL unless return_response is true. Say what happens when return_response is true for an action that returns no data (an error?).",
+      "Explain how long the function waits to collect changed states. Note that a successful action can return zero rows, for example when a light is already on, so agents don't treat that as failure."
+    ],
+    "summary": "Clear, safety-conscious write documentation with good examples, but the parameter_types are scrambled and the result columns are not described."
+  },
+  "d5bff2cb7c30bc44": {
+    "object": "home_assistant.main.fire_event",
+    "kind": "table_function",
+    "scores": {
+      "accuracy": 4,
+      "clarity": 4,
+      "completeness": 3,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "Describe the single returned row's columns (the example uses `message`) and what the confirmation text looks like.",
+      "Add caveats: Home Assistant rejects or reserves some event types (for example state_changed and other system events can't or shouldn't be fired by users), and data must be a JSON object, not an array or scalar.",
+      "Point to events(event_type := ...) for verifying the fire, and to logbook() for seeing which automations it triggered."
+    ],
+    "summary": "Accurate and concise, but the return shape and limits on event types are left unstated."
+  },
+  "7c13dd640da4aa80": {
+    "object": "home_assistant.main.calendar_events",
+    "kind": "table_function",
+    "scores": {
+      "accuracy": 4,
+      "clarity": 3,
+      "completeness": 3,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "Clarify that the output also has start_time/end_time columns with the same names as the parameters. Say whether the window includes events that overlap start_time or only those that begin inside it.",
+      "List the output columns (calendar, summary, start_time, all_day, end_time, and description/location/uid if present) and the time zone in which timestamps are returned.",
+      "Note the maximum practical window and that recurring-event expansion can produce many rows for long ranges."
+    ],
+    "summary": "Good coverage of recurrence and all-day semantics, but the result columns and the parameter/column name collision are not explained."
+  },
+  "b4cf944ab9391dd9": {
+    "object": "home_assistant.main.events",
+    "kind": "table_function",
+    "scores": {
+      "accuracy": 3,
+      "clarity": 4,
+      "completeness": 4,
+      "audience_fit": 5
+    },
+    "suggestions": [
+      "Fix parameter_types. It lists [BIGINT, VARCHAR, DOUBLE], but the parameter order (duration_seconds, event_type, max_events) implies [DOUBLE, VARCHAR, BIGINT].",
+      "Put the defaults in the parameter descriptions: duration_seconds defaults to 10, max_events to 10000. The max_events default appears only in doc_md, not in doc_llm.",
+      "List all output columns (time_fired, event_type, entity_id, new_state, old_state, data, and context/origin if present). Say whether new_state/old_state are state strings or full JSON state objects."
+    ],
+    "summary": "Very useful live-vs-past guidance, marred by swapped parameter types and defaults scattered across the docs."
+  },
+  "2cf2c6aed5e163d6": {
+    "object": "home_assistant.main.call_service_rows",
+    "kind": "table_function",
+    "scores": {
+      "accuracy": 5,
+      "clarity": 5,
+      "completeness": 4,
+      "audience_fit": 5
+    },
+    "suggestions": [
+      "List all output columns beyond entity_id/success/error (for example domain, service, and whether input columns are echoed). State that error is NULL on success.",
+      "Say that there is no return_response support and no changed-state rows, unlike call_service. Mention whether rows run sequentially without a delay, which matters for rate-sensitive integrations.",
+      "Explain how to target area_id/device_id: put them inside `data`, as with call_service."
+    ],
+    "summary": "Well-documented bulk write function with a clear contract and example; only the full output schema is missing."
+  },
+  "730e461ab00a27bf": {
+    "object": "home_assistant.main.entity_state",
+    "kind": "scalar_function",
+    "scores": {
+      "accuracy": 5,
+      "clarity": 4,
+      "completeness": 3,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "State that the return type is VARCHAR even for numeric sensors (e.g. '21.5', 'unavailable', 'unknown') and show a cast example like entity_state('sensor.temp')::DOUBLE, warning that 'unavailable'/'unknown' strings will break a plain cast (suggest TRY_CAST).",
+      "Clarify the cost model behind 'read live': does each distinct entity_id trigger a separate API call per batch, or is there caching like render_template's 'rendered once per batch'? This tells an agent when to prefer the states table.",
+      "Bring doc_md up to doc_llm's level: mention NULL input, give the 'light.kitchen' example, and point to the states table for bulk queries."
+    ],
+    "summary": "Accurate and concise, but missing the text-typed numeric/sentinel-value caveats and per-row cost details."
+  },
+  "0638fcb68f8a6d12": {
+    "object": "home_assistant.main.entity_attribute",
+    "kind": "scalar_function",
+    "scores": {
+      "accuracy": 4,
+      "clarity": 4,
+      "completeness": 3,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "Spell out how JSON-encoded values look: does a string attribute come back unquoted (light) while a list comes back as '[\"a\",\"b\"]'? How are booleans and null attribute values represented ('true'/'false' JSON text vs NULL)? An agent needs this to cast or compare correctly.",
+      "Point to discovery of attribute names (e.g. an attributes column in the states table, or render_template with states.<id>.attributes), since agents can't guess names like 'elevation' or 'brightness'.",
+      "Note the read/cost model (live per-call vs batched) and suggest the states table for bulk attribute extraction; expand doc_md, which currently omits the JSON encoding and NULL semantics."
+    ],
+    "summary": "Good type-encoding note, but boolean/null attribute handling and attribute discovery are unspecified."
+  },
+  "a6ec26cc5ad970ef": {
+    "object": "home_assistant.main.render_template",
+    "kind": "scalar_function",
+    "scores": {
+      "accuracy": 5,
+      "clarity": 5,
+      "completeness": 4,
+      "audience_fit": 5
+    },
+    "suggestions": [
+      "Warn about quoting and injection risk when building templates by string concatenation (as in example 2): entity ids are safe, but arbitrary column values containing quotes or '}}' will break or alter the template. Recommend passing only trusted, sanitized identifiers.",
+      "Note the per-distinct-template cost: the second example creates one distinct template per row, so it issues N API calls. For large sets, suggest one template that returns JSON (e.g. a dict of entity_id to area via tojson) and then unnesting it.",
+      "Say whether the output is whitespace-trimmed and how non-string results like lists or dicts render (Python repr vs JSON), and recommend '| tojson' when structured output is needed."
+    ],
+    "summary": "Excellent, capability-rich docs. Could add caveats on string-built templates, per-row call cost, and output formatting of structured results."
+  },
+  "bd7a35cabea035ff": {
+    "object": "home_assistant.main.error_log",
+    "kind": "table",
+    "scores": {
+      "accuracy": 5,
+      "clarity": 5,
+      "completeness": 4,
+      "audience_fit": 5
+    },
+    "suggestions": [
+      "State that `logger` (and `logged_at`/`log_level`) is NULL on continuation lines. Currently this can only be inferred from the `message` comment ('or the whole continuation line'), and an agent grouping by logger will otherwise get a puzzling NULL bucket full of traceback lines.",
+      "Add an example that rebuilds full error entries with their tracebacks, e.g. `SELECT entry_line_number, string_agg(line, chr(10) ORDER BY line_number) FROM error_log WHERE entry_line_number IN (SELECT line_number FROM error_log WHERE log_level = 'ERROR') GROUP BY entry_line_number`. This demonstrates the documented `entry_line_number` relationship.",
+      "Say what portion of the log is visible: is it read live on every query, and does it hold only the current home-assistant.log since the last restart (no rotated `.log.1` files)? Also state which time zone the raw `line` timestamps use versus the parsed TIMESTAMPTZ `logged_at`."
+    ],
+    "summary": "Accurate, agent-friendly log table with a useful level-filter warning; it should spell out NULL logger on continuation lines and the log's time scope."
+  },
+  "14d394b3e3665917": {
+    "object": "home_assistant.main.config",
+    "kind": "table",
+    "scores": {
+      "accuracy": 4,
+      "clarity": 4,
+      "completeness": 3,
+      "audience_fit": 3
+    },
+    "suggestions": [
+      "Mention `writes_enabled` in doc_llm and the comment. call_service and call_service_rows point agents here to check whether actions are allowed, but the table-level docs list only version/location/time zone/units/components, so an agent may never discover this column.",
+      "Also list the `state` (RUNNING/STARTING/\u2026), `recovery_mode`/`safe_mode`, and `internal_url`/`external_url` columns in doc_llm, along with when to use them (e.g. check `state = 'RUNNING'` before trusting states data). Clarify whether `safe_mode` is a legacy field that differs from `recovery_mode`, since their comments overlap.",
+      "Give example keys for the `unit_system` JSON (e.g. `->> '$.mass'`, `'$.volume'`, `'$.pressure'`, `'$.wind_speed'`) and note that `temperature_unit`/`length_unit` are convenience copies of two of those keys. This tells agents which source to use for unit conversion."
+    ],
+    "summary": "Clear single-row instance table, but its doc_llm omits writes_enabled and several status columns that other objects depend on."
+  },
+  "48e84f06959472a5": {
+    "object": "home_assistant.main.states",
+    "kind": "table",
+    "scores": {
+      "accuracy": 5,
+      "clarity": 5,
+      "completeness": 5,
+      "audience_fit": 5
+    },
+    "suggestions": [
+      "Point out in doc_llm that `unit_of_measurement`, `friendly_name`, `device_class` and `state_class` are already promoted to columns. The current text says 'friendly_name and unit_of_measurement everywhere' under JSON attributes, which nudges agents toward `attributes->>'$.friendly_name'` instead of the plain column.",
+      "Note that `->>` returns VARCHAR, so numeric attributes must be cast before math or comparison (e.g. `(attributes->>'$.brightness')::INTEGER > 128`, `(attributes->>'$.current_temperature')::DOUBLE`). Update the brightness example to show the cast.",
+      "Add one sentence on 'unavailable' and 'unknown' states: state_numeric is NULL for them, so averages silently drop offline sensors. Suggest `WHERE state NOT IN ('unavailable','unknown')` when counting entities that are on/off or present."
+    ],
+    "summary": "Excellent, structure-faithful doc with domain guidance (groups, climate setpoints, joins); only minor cast/promoted-column nits."
+  },
+  "7a5d541c84faf3d0": {
+    "object": "home_assistant.main.statistics",
+    "kind": "table_function",
+    "scores": {
+      "accuracy": 3,
+      "clarity": 4,
+      "completeness": 3,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "Document the output columns (statistic_id, start, end, mean, min, max, state, sum, change, plus any unit column) with types and when each is NULL. The prose and examples rely on `\"start\"`, `change`, `min` and `max`, but no column schema is exposed, so an agent cannot verify names or know that mean/min/max are NULL for meters and sum/change for measurements.",
+      "Qualify 'kept indefinitely': only hour and longer periods are long-term. '5minute' rows are short-term statistics purged with recorder history (purge_keep_days, ~10 days by default), so a 5-minute query over a 30-day range returns partial data.",
+      "Warn that the 7-day default window yields 0\u20131 rows for period := 'month' (and few for 'week'), so start_time should be widened for those periods. Also state whether `statistic_ids` is required, and define `sum` as cumulative since the meter's last reset versus `change` per period."
+    ],
+    "summary": "Strong guidance on meters versus measurements and time-zone boundaries, but no output columns and an overstated retention claim for 5-minute data."
+  },
+  "e79451c6aabb396a": {
+    "object": "home_assistant.main.call_service",
+    "kind": "table_function",
+    "scores": {
+      "accuracy": 3,
+      "clarity": 4,
+      "completeness": 3,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "Fix the `parameter_types` array: [VARCHAR, VARCHAR, BOOLEAN, VARCHAR, VARCHAR] does not match `parameters` (domain, service, data, entity_id VARCHAR; return_response BOOLEAN). Positions 3 and 5 disagree, so an agent binding by position could pass a boolean as `data`.",
+      "List the output columns (e.g. entity_id, state, attributes, last_changed, service_response) and their behavior. Specify whether `service_response` is NULL when `return_response` is false, and whether a response-only call still returns one row with zero changed entities.",
+      "State failure behavior (unknown domain/service, invalid data JSON, writes disabled: does it raise an error or return zero rows?). Note that an already-on light produces no row, so an empty result does not mean the call failed."
+    ],
+    "summary": "Good safety framing and a pointer to call_service_rows, but the parameter types are inconsistent and the output schema is missing."
+  },
+  "049cd0a5f072100b": {
+    "object": "home_assistant.main.calendar_events",
+    "kind": "table_function",
+    "scores": {
+      "accuracy": 4,
+      "clarity": 3,
+      "completeness": 3,
+      "audience_fit": 4
+    },
+    "suggestions": [
+      "Document the output columns (calendar, summary, start_time, end_time, all_day, description, location, uid, \u2026). The examples select `calendar`, `summary` and `start_time`, but no schema is given, and the output `start_time` shares its name with the parameter.",
+      "Disambiguate 'filter on start_time to count only events that begin inside it' by saying explicitly 'the start_time output column', with an example such as `WHERE start_time >= now()`. Otherwise an agent may think it should change the start_time argument.",
+      "Expand doc_md beyond 'Upcoming events' and replace the placeholder `end_time := ...` with the real default (start_time + 7 days). Also note for all-day events whether end_time is exclusive (the next midnight), which matters for per-day counts like the second example."
+    ],
+    "summary": "Helpful overlap and recurrence caveats, but the output schema is missing and the start_time column/parameter naming is ambiguous."
   }
 }

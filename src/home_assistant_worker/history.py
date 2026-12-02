@@ -445,7 +445,9 @@ class Statistics(TableFunctionGenerator[StatisticsArgs, ChunkCursor]):
                 keywords="statistics, long-term, energy, consumption, kwh, hourly, daily, monthly, mean, sum",
                 doc_llm=(
                     "Pre-aggregated long-term statistics from the recorder, kept indefinitely (unlike raw "
-                    "history). `period` is '5minute', 'hour' (default), 'day', 'week' or 'month'. "
+                    "history). `period` is '5minute', 'hour' (default), 'day', 'week' or 'month'; day, week "
+                    "and month periods start at midnight in Home Assistant's configured time zone (the config "
+                    "table's time_zone), so for exact UTC boundaries use hourly periods and aggregate. "
                     "Measurements (temperature, power) have mean/min/max; meters (energy, gas, water) have "
                     "state/sum/change, where `change` is the consumption in that period. Find ids in the "
                     "statistic_ids table. Default range: the last 7 days. 'start' and 'end' are reserved "

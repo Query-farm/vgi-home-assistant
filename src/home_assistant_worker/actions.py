@@ -150,8 +150,10 @@ class CallService(TableFunctionGenerator[CallServiceArgs, None]):
                     "'{\"brightness_pct\": 40}'. Returns one row per entity whose "
                     "state changed while the action ran (possibly none). With `return_response := true`, "
                     "actions that return data (e.g. weather.get_forecasts) put it in `service_response`. "
-                    "Actions and their fields are listed in the services table. This CHANGES the house and "
-                    "runs once per query." + _WRITES_NOTE
+                    "Actions and their fields are listed in the services table. To act on entities chosen "
+                    "by a query (e.g. every light that is on), use call_service_rows instead. This CHANGES "
+                    "the house and runs once per query; the config table's writes_enabled says whether this "
+                    "attachment allows it." + _WRITES_NOTE
                 ),
                 doc_md=(
                     "## call_service\n\nPerform one action and return the states it changed. "

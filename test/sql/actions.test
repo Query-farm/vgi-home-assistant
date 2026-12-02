@@ -42,6 +42,11 @@ SELECT * FROM ha_ro.main.call_service_rows((SELECT 'light' AS domain, 'turn_off'
 ----
 allow_writes
 
+query T
+SELECT writes_enabled FROM ha_ro.main.config;
+----
+false
+
 # Nothing was sent: the kitchen light is still on.
 query T
 SELECT state FROM ha_ro.main.states WHERE entity_id = 'light.kitchen_lights';
@@ -60,6 +65,11 @@ allow_writes
 
 statement ok
 ATTACH 'home_assistant' AS ha (TYPE vgi, LOCATION '{HOME_ASSISTANT_WORKER}', url '{HOME_ASSISTANT_MOCK_WRITES_URL}', token 'test-token', allow_writes true);
+
+query T
+SELECT writes_enabled FROM ha.main.config;
+----
+true
 
 query TTT
 SELECT entity_id, state, service_response FROM ha.main.call_service('light', 'turn_off', entity_id := 'light.kitchen_lights');

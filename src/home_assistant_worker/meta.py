@@ -163,7 +163,10 @@ AGENT_TEST_TASKS = [
     },
     {
         "name": "broken_integrations",
-        "prompt": "Which configured integrations are not loaded? Return each one's domain and the reason it gives.",
+        "prompt": (
+            "Which configured integrations are not loaded? "
+            "Return only two columns: each one's domain and the reason it gives."
+        ),
     },
     {
         "name": "light_actions",
@@ -192,12 +195,13 @@ AGENT_TEST_TASKS = [
     },
     {
         "name": "log_errors",
-        "prompt": "How many lines of the Home Assistant log contain ERROR? Return one number.",
+        "prompt": "How many ERROR-level entries are in the Home Assistant log? Return one number.",
     },
     {
         "name": "automation_activity",
         "prompt": (
-            "Which automation caused the most logbook entries in the last 24 hours? Return the automation's entity id."
+            "Which automation caused the most logbook entries in the last 24 hours? "
+            "Return only the automation's entity id, in a single column."
         ),
     },
     {

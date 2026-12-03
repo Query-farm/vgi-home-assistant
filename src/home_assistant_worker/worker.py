@@ -22,7 +22,9 @@ from vgi.catalog import Catalog, Schema, View
 from vgi.catalog.attach_option import AttachOption
 
 from .actions import CallService, CallServiceRows, FireEvent
+from .energy import EnergyUsage
 from .history import History, Logbook, Statistics
+from .insights import INSIGHT_TABLES
 from .live import CalendarEvents, Events
 from .meta import (
     CATALOG_COMMENT,
@@ -37,12 +39,14 @@ from .meta import (
     object_tags,
 )
 from .scalars import EntityAttribute, EntityState, RenderTemplate
+from .statistics_import import ImportStatistics
 from .tables import TABLES
 
 FUNCTIONS: list[type[Any]] = [
     History,
     Logbook,
     Statistics,
+    EnergyUsage,
     CalendarEvents,
     Events,
     RenderTemplate,
@@ -51,6 +55,7 @@ FUNCTIONS: list[type[Any]] = [
     CallService,
     CallServiceRows,
     FireEvent,
+    ImportStatistics,
 ]
 
 
@@ -196,7 +201,8 @@ class HomeAssistantWorker(Worker):
         allow_writes: Annotated[
             bool | None,
             AttachOption(
-                desc="Enable call_service, call_service_rows and fire_event (default false). Env: HA_ALLOW_WRITES."
+                desc="Enable call_service, call_service_rows, fire_event and statistics import (default false). "
+                "Env: HA_ALLOW_WRITES."
             ),
         ]
 
@@ -209,7 +215,7 @@ class HomeAssistantWorker(Worker):
             Schema(
                 path=["main"],
                 comment=SCHEMA_COMMENT,
-                tables=TABLES,
+                tables=[*TABLES, *INSIGHT_TABLES],
                 views=[ENTITY_DETAILS],
                 functions=FUNCTIONS,
                 tags={

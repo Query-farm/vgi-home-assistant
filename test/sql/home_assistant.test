@@ -31,9 +31,11 @@ query T
 SELECT table_name FROM information_schema.tables WHERE table_catalog = 'home_assistant' ORDER BY 1;
 ----
 areas
+backups
 calendars
 config
 devices
+energy_sources
 entities
 entity_details
 error_log
@@ -41,9 +43,13 @@ event_types
 floors
 integrations
 labels
+persons
+repairs
 services
 states
 statistic_ids
+traces
+zones
 
 query T
 SELECT function_name FROM duckdb_functions() WHERE database_name = 'home_assistant' GROUP BY 1 ORDER BY 1;
@@ -51,11 +57,13 @@ SELECT function_name FROM duckdb_functions() WHERE database_name = 'home_assista
 calendar_events
 call_service
 call_service_rows
+energy_usage
 entity_attribute
 entity_state
 events
 fire_event
 history
+import_statistics
 logbook
 render_template
 statistics
@@ -65,8 +73,9 @@ statistics
 query TI
 SELECT domain, count(*) FROM home_assistant.main.states GROUP BY domain ORDER BY count(*) DESC, domain;
 ----
-sensor	5
+sensor	7
 light	3
+zone	2
 automation	1
 binary_sensor	1
 calendar	1
@@ -101,7 +110,7 @@ sun	2026-01-01 00:00:00+00	01JCTX00000000000000000000
 query IIT
 SELECT count(*), count(*) FILTER (disabled_by IS NOT NULL), string_agg(DISTINCT platform, ',' ORDER BY platform) FROM home_assistant.main.entities;
 ----
-11	1	hue,met,shelly,zha
+13	1	automation,hue,met,person,shelly,zha
 
 query TTT
 SELECT entity_id, name, labels FROM home_assistant.main.entities WHERE list_contains(labels, 'energy_hog') ORDER BY 1;
@@ -174,9 +183,13 @@ state_changed	12
 query TTTTT
 SELECT statistic_id, unit_class, has_mean, has_sum, mean_type FROM home_assistant.main.statistic_ids ORDER BY 1;
 ----
+sensor.coffee_maker_energy	energy	false	true	none
 sensor.energy_consumption	energy	false	true	none
+sensor.energy_cost	NULL	false	true	none
+sensor.energy_export	energy	false	true	none
 sensor.living_room_temperature	temperature	true	false	arithmetic
 sensor.outside_temperature	temperature	true	false	arithmetic
+sensor.solar_production	energy	false	true	none
 
 # Lines are parsed; a traceback's lines share the entry_line_number of the entry they belong to.
 # Line 1-2 have no UTC offset (older Home Assistant): they are read in its zone, Europe/Amsterdam.
@@ -452,7 +465,7 @@ SELECT home_assistant.main.entity_attribute('sun.sun', 'elevation'),
 query II
 SELECT count(*), count(home_assistant.main.entity_state(entity_id)) FROM home_assistant.main.states;
 ----
-16	16
+20	20
 
 # -------------------------------------------------------------- configuration
 

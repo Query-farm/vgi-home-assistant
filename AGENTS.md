@@ -30,10 +30,14 @@ src/home_assistant_worker/
   live.py          # calendar_events(), events()
   scalars.py       # render_template(), entity_state(), entity_attribute()
   actions.py       # call_service(), call_service_rows(), fire_event() (need allow_writes)
+  insights.py      # energy_sources, repairs, traces, persons, zones, backups tables
+  energy.py        # energy_usage() (energy dashboard numbers per period)
+  statistics_import.py  # COPY … (FORMAT 'statistics'): import long-term statistics (needs allow_writes)
   convert.py, timerange.py  # JSON -> Arrow helpers, time ranges
 tests/             # pytest unit tests (in-process client)
 test/sql/          # sqllogictest files run through DuckDB
-test/mock_ha/      # offline mock of the Home Assistant REST + WebSocket APIs
+test/mock_ha/      # offline mock of Home Assistant: core.py (data + handlers, stdlib only),
+                   # server.py (aiohttp, for tests), cf_worker.py + wrangler.toml (public demo)
 examples/          # recipes: pushdown, caching, catalog tables, aggregates, COPY …
 ci/                # integration harness used by `make test-sql` and CI
 scripts/           # vgi_template.py (init / template-diff)

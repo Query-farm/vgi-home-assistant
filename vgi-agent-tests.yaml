@@ -76,3 +76,32 @@ tasks:
   - name: fire_report_event
     reference_sql: "SELECT message FROM home_assistant.main.fire_event('vgi_report_ready', data := '{\"rows\": 3}')"
     ignore_column_names: true
+  - name: grid_import_export
+    reference_sql: "SELECT sum(amount) FILTER (WHERE flow = 'import'), sum(amount) FILTER (WHERE flow = 'export') FROM home_assistant.main.energy_usage(start_time := TIMESTAMPTZ '2026-01-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-01-02 00:00:00+00', period := 'hour') WHERE source_type = 'grid'"
+    ignore_column_names: true
+  - name: solar_month
+    reference_sql: "SELECT sum(amount) FROM home_assistant.main.energy_usage(start_time := TIMESTAMPTZ '2026-01-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-02-01 00:00:00+00', period := 'hour') WHERE flow = 'production'"
+    ignore_column_names: true
+  - name: open_repairs
+    reference_sql: "SELECT domain, title FROM home_assistant.main.repairs WHERE NOT ignored"
+    unordered: true
+    ignore_column_names: true
+  - name: failed_automation_runs
+    reference_sql: "SELECT entity_id, error FROM home_assistant.main.traces WHERE domain = 'automation' AND script_execution = 'error'"
+    unordered: true
+    ignore_column_names: true
+  - name: who_is_home
+    reference_sql: "SELECT p.name FROM home_assistant.main.persons AS p JOIN home_assistant.main.states AS s ON s.entity_id = p.entity_id WHERE s.state = 'home'"
+    unordered: true
+    ignore_column_names: true
+  - name: latest_backup
+    reference_sql: "SELECT max(created_at) FROM home_assistant.main.backups"
+    ignore_column_names: true
+  - name: backfill_statistics
+    check_sql: "SELECT count(*) = 24 AND round(max(sum), 3) = 12 FROM home_assistant.main.statistics('utility:test_import', period := 'hour', start_time := TIMESTAMPTZ '2026-02-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-02-02 00:00:00+00')"
+  - name: grid_meters
+    reference_sql: "SELECT max(statistic_id) FILTER (WHERE flow = 'import'), max(statistic_id) FILTER (WHERE flow = 'export') FROM home_assistant.main.energy_sources WHERE source_type = 'grid'"
+    ignore_column_names: true
+  - name: office_zone
+    reference_sql: "SELECT radius_m FROM home_assistant.main.zones WHERE name = 'Office'"
+    ignore_column_names: true

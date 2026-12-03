@@ -1,0 +1,13 @@
+# The public, read-only demo of the mock Home Assistant (core.py) on Cloudflare Workers.
+# Deploy with `make demo-deploy`. The token below is public on purpose: the demo holds
+# generated data only and refuses every write.
+name = "vgi-home-assistant-demo"
+main = "cf_worker.py"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["python_workers", "disable_python_external_sdk"]
+
+workers_dev = true
+routes = [{ pattern = "home-assistant-demo.vgi.query.farm", custom_domain = true }]
+
+[vars]
+DEMO_TOKEN = "demo"

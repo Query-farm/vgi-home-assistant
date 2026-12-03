@@ -12,3 +12,6 @@ build/
 
 # vgi-lint local caches
 .vgi-*-cache.json
+
+# wrangler local state (make demo-dev)
+.wrangler/

@@ -20,7 +20,16 @@ SCHEMA_CATEGORIES = [
     {"name": "history", "title": "History & statistics", "description": "The recorder: past states and aggregates."},
     {"name": "live", "title": "Calendars & events", "description": "Calendar events and the live event bus."},
     {"name": "templates", "title": "Lookups & templates", "description": "Scalars for states and Jinja2 templates."},
-    {"name": "actions", "title": "Actions (writes)", "description": "Perform actions and fire events."},
+    {
+        "name": "system",
+        "title": "System health",
+        "description": "Repairs, automation traces, backups and the log.",
+    },
+    {
+        "name": "actions",
+        "title": "Actions (writes)",
+        "description": "Perform actions, fire events and import statistics.",
+    },
     {"name": "views", "title": "Views", "description": "Ready-made joins of the registries."},
 ]
 
@@ -115,7 +124,9 @@ SCHEMA_DOC_LLM = (
     "live, nothing is cached), the history functions for what happened, and the actions only when the "
     "user explicitly asks to change something in the house. Prefer entity_details whenever a question "
     "mentions rooms, floors, devices or manufacturers: it already resolves an entity's area through its "
-    "device the way the Home Assistant UI does. For numbers, use state_numeric rather than casting state."
+    "device the way the Home Assistant UI does. For numbers, use state_numeric rather than casting state. "
+    "For energy questions (grid import or export, solar, costs) use energy_usage, which finds the right "
+    "sensors from the energy dashboard configuration; use statistics only for a named sensor."
 )
 
 SCHEMA_DOC_MD = (
@@ -124,7 +135,10 @@ SCHEMA_DOC_MD = (
     "of the house.\n\n"
     "History functions read the recorder: raw state changes for recent days, long-term statistics for "
     "energy and anything older, and the logbook for what caused each change.\n\n"
-    "Actions perform Home Assistant actions (services) and fire events. They need `allow_writes`."
+    "System tables report on the instance itself: open repair issues, recent automation runs, backups "
+    "and the log.\n\n"
+    "Actions perform Home Assistant actions (services), fire events and import long-term statistics. They "
+    "need `allow_writes`."
 )
 
 AGENT_TEST_TASKS = [
@@ -238,6 +252,57 @@ AGENT_TEST_TASKS = [
         "name": "fire_report_event",
         "prompt": (
             "Fire an event of type 'vgi_report_ready' with the data {\"rows\": 3}, and return the confirmation message."
+        ),
+    },
+    {
+        "name": "grid_import_export",
+        "prompt": (
+            "How much electricity did the house import from the grid and export to the grid on 2026-01-01 "
+            "(the UTC day)? Return two numbers in kWh: the import, then the export."
+        ),
+    },
+    {
+        "name": "solar_month",
+        "prompt": "How many kWh of solar energy were produced in January 2026 (UTC)? Return one number.",
+    },
+    {
+        "name": "open_repairs",
+        "prompt": (
+            "Which repair issues are currently open in Home Assistant (not dismissed by a user)? Return each "
+            "issue's integration domain and its title."
+        ),
+    },
+    {
+        "name": "failed_automation_runs",
+        "prompt": (
+            "Which automation runs recently ended with an error? Return the automation's entity id and the "
+            "error message for each."
+        ),
+    },
+    {
+        "name": "who_is_home",
+        "prompt": "Who is at home right now? Return the names of the people.",
+    },
+    {
+        "name": "latest_backup",
+        "prompt": "When was the most recent Home Assistant backup made? Return one timestamp.",
+    },
+    {
+        "name": "grid_meters",
+        "prompt": (
+            "Which statistics does the energy dashboard use to meter grid import and grid export? Return the "
+            "two statistic ids: import first, then export."
+        ),
+    },
+    {
+        "name": "office_zone",
+        "prompt": "What is the radius, in metres, of the zone named 'Office'? Return one number.",
+    },
+    {
+        "name": "backfill_statistics",
+        "prompt": (
+            "Backfill a new long-term statistic with the id 'utility:test_import' in Home Assistant: 0.5 kWh "
+            "for every hour of 2026-02-01 (the UTC day, 24 hours), unit kWh."
         ),
     },
 ]

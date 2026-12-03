@@ -772,6 +772,7 @@ def _table(
     doc_md: str,
     examples: list[tuple[str, str]],
     primary_key: tuple[str, ...] = (),
+    category: str = "tables",
 ) -> Table:
     """Build a documented catalog table over ``source``."""
     schema: pa.Schema = source.FIXED_SCHEMA
@@ -783,7 +784,7 @@ def _table(
         column_comments=comments,
         constraints=_constraints(name, source, primary_key),
         tags={
-            **object_tags(title=title, category="tables", keywords=keywords, doc_llm=doc_llm, doc_md=doc_md),
+            **object_tags(title=title, category=category, keywords=keywords, doc_llm=doc_llm, doc_md=doc_md),
             "vgi.example_queries": json.dumps([{"description": d, "sql": s} for d, s in examples]),
             **({"vgi.executable_examples": json.dumps(executable)} if executable else {}),
         },
@@ -1049,6 +1050,7 @@ TABLES: list[Table] = [
             )
         ],
         primary_key=("line_number",),
+        category="system",
     ),
 ]
 

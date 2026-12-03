@@ -1,0 +1,160 @@
+# name: test/sql/insights.test
+# description: energy_sources, energy_usage(), repairs, traces, persons, zones and backups against the mock Home Assistant
+# group: [home_assistant]
+
+require vgi
+
+require-env HOME_ASSISTANT_WORKER
+
+require-env HOME_ASSISTANT_MOCK_URL
+
+statement ok
+LOAD json;
+
+statement ok
+INSTALL icu;
+
+statement ok
+LOAD icu;
+
+statement ok
+SET TimeZone = 'UTC';
+
+statement ok
+ATTACH 'home_assistant' AS ha (TYPE vgi, LOCATION '{HOME_ASSISTANT_WORKER}', url '{HOME_ASSISTANT_MOCK_URL}', token 'test-token');
+
+# ------------------------------------------------------------- energy_sources
+
+# One row per metered flow; the grid source holds both import and export.
+query ITTTTTTRT
+SELECT * FROM ha.main.energy_sources ORDER BY position;
+----
+1	grid	import	sensor.energy_consumption	NULL	sensor.energy_cost	NULL	NULL	NULL
+2	grid	export	sensor.energy_export	NULL	NULL	NULL	0.08	NULL
+3	solar	production	sensor.solar_production	NULL	NULL	NULL	NULL	NULL
+4	device	consumption	sensor.coffee_maker_energy	Coffee maker	NULL	NULL	NULL	NULL
+
+# --------------------------------------------------------------- energy_usage
+
+# Day periods, labelled by flow, with the cost of grid import.
+query TTTRTR
+SELECT "start"::DATE, source_type, flow, round(amount, 3), unit, round(cost, 3)
+FROM ha.main.energy_usage(start_time := TIMESTAMPTZ '2026-01-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-01-02 00:00:00+00')
+ORDER BY source_type, flow;
+----
+2026-01-01	device	consumption	0.1	kWh	NULL
+2026-01-01	grid	export	1.8	kWh	NULL
+2026-01-01	grid	import	17.75	kWh	4.438
+2026-01-01	solar	production	8.0	kWh	NULL
+
+# Net grid use per day.
+query TR
+SELECT "start"::DATE AS day,
+       round(sum(amount) FILTER (WHERE flow = 'import') - sum(amount) FILTER (WHERE flow = 'export'), 2) AS net
+FROM ha.main.energy_usage(start_time := TIMESTAMPTZ '2026-01-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-01-03 00:00:00+00')
+WHERE source_type = 'grid' GROUP BY day ORDER BY day;
+----
+2026-01-01	15.95
+2026-01-02	15.95
+
+# Hourly: four flows for each of three hours.
+query I
+SELECT count(*) FROM ha.main.energy_usage(start_time := TIMESTAMPTZ '2026-01-01 00:00:00+00',
+    end_time := TIMESTAMPTZ '2026-01-01 03:00:00+00', period := 'hour');
+----
+12
+
+# A month in one period.
+query TR
+SELECT flow, round(sum(amount), 2) FROM ha.main.energy_usage(start_time := TIMESTAMPTZ '2026-01-01 00:00:00+00',
+    end_time := TIMESTAMPTZ '2026-02-01 00:00:00+00', period := 'month') GROUP BY flow ORDER BY flow;
+----
+consumption	3.1
+export	55.8
+import	550.25
+production	248.0
+
+# Before any recorded data: no rows.
+query I
+SELECT count(*) FROM ha.main.energy_usage(start_time := TIMESTAMPTZ '2025-01-01 00:00:00+00', end_time := TIMESTAMPTZ '2025-02-01 00:00:00+00');
+----
+0
+
+statement error
+SELECT * FROM ha.main.energy_usage(period := 'fortnight');
+----
+<REGEX>:.*
+
+# -------------------------------------------------------------------- repairs
+
+# Titles and descriptions come from the integration's translations, placeholders filled in.
+query TTTTTT
+SELECT domain, issue_id, severity, title, description, breaks_in_ha_version FROM ha.main.repairs ORDER BY domain;
+----
+homeassistant	deprecated_yaml_zha	warning	The Zigbee Home Automation YAML configuration is being removed	Move your zha configuration to the UI.	2027.1.0
+hue	bridge_firmware	warning	Hue bridge firmware is out of date	NULL	NULL
+nest	unable_to_connect	error	Nest is unable to connect	NULL	NULL
+
+query I
+SELECT count(*) FROM ha.main.repairs WHERE NOT ignored;
+----
+2
+
+query T
+SELECT translation_placeholders->>'$.integration_title' FROM ha.main.repairs WHERE issue_id = 'deprecated_yaml_zha';
+----
+Zigbee Home Automation
+
+# --------------------------------------------------------------------- traces
+
+# Newest first; the automation's config id resolves to its entity through the entity registry.
+query TTTTTT
+SELECT domain, entity_id, script_execution, trigger, last_step, error FROM ha.main.traces;
+----
+script	script.goodnight	finished	NULL	sequence/2	NULL
+automation	automation.motion_light	error	state of binary_sensor.hallway_motion	action/0	Unable to find service light.turn_onn
+automation	automation.motion_light	failed_conditions	state of binary_sensor.hallway_motion	condition/0	NULL
+automation	automation.motion_light	finished	state of binary_sensor.hallway_motion	action/0	NULL
+
+query TI
+SELECT script_execution, round(epoch(finished_at - started_at) * 1000)::INT AS ms FROM ha.main.traces
+WHERE domain = 'automation' ORDER BY started_at;
+----
+finished	1000
+failed_conditions	200
+error	2000
+
+# -------------------------------------------------------------------- persons
+
+query TTTTTT
+SELECT * FROM ha.main.persons;
+----
+ada	person.ada	Ada	user-ada	[device_tracker.ada_phone]	storage
+
+# Who is where, joined with states.
+query TT
+SELECT p.name, s.state FROM ha.main.persons p JOIN ha.main.states s USING (entity_id);
+----
+Ada	home
+
+# ---------------------------------------------------------------------- zones
+
+query TTRRRTIT
+SELECT entity_id, name, latitude, longitude, radius_m, passive, persons_inside, persons FROM ha.main.zones;
+----
+zone.home	Home	52.37	4.89	100.0	false	1	[person.ada]
+zone.office	Office	52.36	4.9	150.0	false	0	[]
+
+# -------------------------------------------------------------------- backups
+
+# Newest first; size is the archive's, locations every agent holding a copy.
+query TTITTTT
+SELECT backup_id, created_at, size_bytes, locations, failed_locations, protected, automatic FROM ha.main.backups;
+----
+b1a2c3d4	2026-01-02 03:00:00+00	524288000	[backup.local]	[]	true	true
+a9b8c7d6	2026-01-01 03:00:00+00	520093696	[backup.local, cloud.cloud]	[cloud.cloud]	true	true
+
+query TI
+SELECT max(created_at), count(*) FILTER (WHERE len(failed_locations) > 0) FROM ha.main.backups;
+----
+2026-01-02 03:00:00+00	1

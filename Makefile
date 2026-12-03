@@ -11,7 +11,7 @@ HAYBARN_UNITTEST := $(TOOLS)/bin/haybarn-unittest
 TRANSPORT       ?= stdio
 
 .DEFAULT_GOAL := help
-.PHONY: help build test test-unit test-sql test-sql-all test-live mock-ha lint lint-explain lint-ai fmt check run run-http debug tools template-diff clean
+.PHONY: help build test test-unit test-sql test-sql-all test-live mock-ha demo-dev demo-deploy lint lint-explain lint-ai fmt check run run-http debug tools template-diff clean
 
 help: ## List the targets
 	@awk 'BEGIN{FS=":.*## "} /^[a-zA-Z_-]+:.*## /{printf "  %-14s %s\n",$$1,$$2}' $(MAKEFILE_LIST)
@@ -72,6 +72,14 @@ test-live: build tools ## SQL smoke test against a real Home Assistant: make tes
 
 mock-ha: build ## Run the mock Home Assistant (prints PORT:<n>; token test-token)
 	$(CURDIR)/.venv/bin/python test/mock_ha/server.py
+
+WRANGLER ?= npx --yes wrangler@4.170.0
+
+demo-dev: ## Run the read-only demo (mock Home Assistant on the Cloudflare Workers runtime) on :8787; token demo
+	cd test/mock_ha && $(WRANGLER) dev
+
+demo-deploy: ## Deploy the read-only demo to https://home-assistant-demo.vgi.query.farm (needs wrangler login)
+	cd test/mock_ha && $(WRANGLER) deploy
 
 template-diff: ## Show upstream template changes since this project was created
 	uv run --no-project python scripts/vgi_template.py template-diff --stat

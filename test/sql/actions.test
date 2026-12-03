@@ -179,3 +179,88 @@ statement error
 SELECT * FROM ha.main.fire_event('bad event type!');
 ----
 <REGEX>:.*
+
+# ----------------------------------------------------------- statistics import
+
+# Refused without allow_writes, before any input is read.
+statement error
+COPY (SELECT TIMESTAMPTZ '2026-01-01 00:00:00+00' AS start, 1.0 AS change) TO 'utility:grid_import' (FORMAT 'ha_ro.statistics', unit 'kWh');
+----
+allow_writes
+
+# Hourly amounts (change) become a running sum.
+query I
+COPY (SELECT TIMESTAMPTZ '2026-01-01 00:00:00+00' + INTERVAL (i) HOUR AS start, 0.5 + i / 10 AS change FROM range(5) t(i))
+TO 'utility:grid_import' (FORMAT 'ha.statistics', unit 'kWh', name 'Utility import');
+----
+5
+
+query TTTTTT
+SELECT statistic_id, name, source, unit_of_measurement, unit_class, has_sum FROM ha.main.statistic_ids WHERE statistic_id = 'utility:grid_import';
+----
+utility:grid_import	Utility import	utility	kWh	energy	true
+
+query TRR
+SELECT "start", sum, change FROM ha.main.statistics('utility:grid_import',
+    start_time := TIMESTAMPTZ '2026-01-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-01-02 00:00:00+00') ORDER BY 1;
+----
+2026-01-01 00:00:00+00	0.5	NULL
+2026-01-01 01:00:00+00	1.1	0.6
+2026-01-01 02:00:00+00	1.8	0.7
+2026-01-01 03:00:00+00	2.6	0.8
+2026-01-01 04:00:00+00	3.5	0.9
+
+# Appending continues from starting_sum; an existing hour is overwritten.
+query I
+COPY (SELECT TIMESTAMPTZ '2026-01-01 04:00:00+00' + INTERVAL (i) HOUR AS start, 1.0 AS change FROM range(2) t(i))
+TO 'utility:grid_import' (FORMAT 'ha.statistics', unit 'kWh', starting_sum 2.6);
+----
+2
+
+query TR
+SELECT "start", sum FROM ha.main.statistics('utility:grid_import',
+    start_time := TIMESTAMPTZ '2026-01-01 03:00:00+00', end_time := TIMESTAMPTZ '2026-01-02 00:00:00+00') ORDER BY 1;
+----
+2026-01-01 03:00:00+00	2.6
+2026-01-01 04:00:00+00	3.6
+2026-01-01 05:00:00+00	4.6
+
+# Measurements: mean with min and max, into an entity's statistics.
+query I
+COPY (SELECT TIMESTAMPTZ '2026-01-01 00:00:00+00' + INTERVAL (i) HOUR AS start, 20.0 + i AS mean, 19.0 + i AS min, 21.0 + i AS max FROM range(3) t(i))
+TO 'sensor.attic_temperature' (FORMAT 'ha.statistics', unit '°C');
+----
+3
+
+query TRRR
+SELECT "start", mean, min, max FROM ha.main.statistics('sensor.attic_temperature',
+    start_time := TIMESTAMPTZ '2026-01-01 00:00:00+00', end_time := TIMESTAMPTZ '2026-01-02 00:00:00+00') ORDER BY 1;
+----
+2026-01-01 00:00:00+00	20.0	19.0	21.0
+2026-01-01 01:00:00+00	21.0	20.0	22.0
+2026-01-01 02:00:00+00	22.0	21.0	23.0
+
+statement error
+COPY (SELECT TIMESTAMPTZ '2026-01-01 00:30:00+00' AS start, 1.0 AS change) TO 'utility:x' (FORMAT 'ha.statistics', unit 'kWh');
+----
+top of an hour
+
+statement error
+COPY (SELECT TIMESTAMPTZ '2026-01-01 00:00:00+00' AS start, 1.0 AS change) TO 'Not An Id' (FORMAT 'ha.statistics', unit 'kWh');
+----
+not a statistic id
+
+statement error
+COPY (SELECT TIMESTAMPTZ '2026-01-01 00:00:00+00' AS start, 1.0 AS change) TO 'utility:x' (FORMAT 'ha.statistics');
+----
+unit option is required
+
+statement error
+COPY (SELECT TIMESTAMPTZ '2026-01-01 00:00:00+00' AS start, 1.0 AS mean, 2.0 AS sum) TO 'utility:x' (FORMAT 'ha.statistics', unit 'kWh');
+----
+not both or neither
+
+statement error
+COPY (SELECT TIMESTAMPTZ '2026-01-01 00:00:00+00' + INTERVAL (i % 1) HOUR AS start, 1.0 AS change FROM range(2) t(i)) TO 'utility:x' (FORMAT 'ha.statistics', unit 'kWh');
+----
+one row per hour

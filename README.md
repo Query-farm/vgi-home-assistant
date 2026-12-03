@@ -23,8 +23,9 @@
 WebSocket APIs of your Home Assistant instance and exposes them as DuckDB tables and
 functions. You get live entity states, the entity, device, area, floor and label
 registries, recorder history, long-term statistics (energy), the logbook, calendars and
-the live event bus. Everything is read live and never cached. Actions that change the
-house (`call_service`, `fire_event`) are refused unless you attach with `allow_writes`.
+the live event bus, the energy dashboard's numbers, repairs, automation traces and backups.
+Everything is read live and never cached. Actions that change the house (`call_service`,
+`fire_event`, importing statistics) are refused unless you attach with `allow_writes`.
 
 <p align="center">
   <a href="https://query.farm/products/orchard/connectors/home-assistant/">
@@ -50,7 +51,7 @@ LOAD vgi FROM query_farm;
 
 ATTACH 'home_assistant' AS home_assistant (
   TYPE vgi,
-  LOCATION 'uvx --from git+https://github.com/Query-farm/vgi-home-assistant@v0.1.1 vgi-home-assistant-worker',
+  LOCATION 'uvx --from git+https://github.com/Query-farm/vgi-home-assistant@v0.2.0 vgi-home-assistant-worker',
   url 'http://homeassistant.local:8123',
   token getenv('HA_TOKEN')
 );
@@ -69,12 +70,35 @@ FROM home_assistant.main.history('sensor.outside_temperature',
 GROUP BY hour
 ORDER BY hour;
 
--- Daily energy use for the last 30 days (long-term statistics never expire)
-SELECT "start"::DATE AS day, round(change, 2) AS kwh
-FROM home_assistant.main.statistics('sensor.energy_consumption', period := 'day',
-                                    start_time := now() - INTERVAL 30 DAY)
-ORDER BY day;
+-- Grid import vs export per day for the last 30 days, from the energy dashboard
+SELECT "start"::DATE AS day, flow, round(sum(amount), 2) AS kwh
+FROM home_assistant.main.energy_usage(period := 'day')
+WHERE source_type = 'grid'
+GROUP BY ALL
+ORDER BY day, flow;
 ```
+
+### No Home Assistant? Try the demo
+
+A read-only mock Home Assistant runs on Cloudflare Workers with generated data (lights,
+sensors, an energy dashboard with solar, repairs, automation traces, backups). Its token is
+public:
+
+```sql
+ATTACH 'home_assistant' AS demo (
+  TYPE vgi,
+  LOCATION 'uvx --from git+https://github.com/Query-farm/vgi-home-assistant@v0.2.0 vgi-home-assistant-worker',
+  url 'https://home-assistant-demo.vgi.query.farm',
+  token 'demo'
+);
+
+SELECT flow, round(sum(amount), 1) AS kwh
+FROM demo.main.energy_usage(period := 'day')
+GROUP BY flow;
+```
+
+The demo is the same mock the tests use (`test/mock_ha/core.py`, served by
+`test/mock_ha/cf_worker.py`). It refuses actions, events and imports.
 
 ## Connect to Home Assistant
 
@@ -87,7 +111,7 @@ variable instead, which suits servers and containers.
 | `token` | `HA_TOKEN` | Long-lived access token. Declared secret: redacted in `duckdb_databases()` and never logged or put in table-function state. |
 | `verify_tls` | `HA_VERIFY_TLS` | Verify the HTTPS certificate (default `true`). Set `false` for self-signed certificates. |
 | `timeout_seconds` | `HA_TIMEOUT_SECONDS` | Timeout for each request (default `30`). |
-| `allow_writes` | `HA_ALLOW_WRITES` | Enable `call_service`, `call_service_rows` and `fire_event` (default `false`). |
+| `allow_writes` | `HA_ALLOW_WRITES` | Enable `call_service`, `call_service_rows`, `fire_event` and the statistics import (default `false`). |
 
 Attach several houses at once by giving each its own alias and `url`. Home Assistant is
 self-hosted, so run the worker where it can reach your instance: on the same network, or
@@ -97,12 +121,14 @@ through a tunnel such as Cloudflare Tunnel or Tailscale.
 
 | Kind | Objects |
 |---|---|
-| Live tables | `states`, `entities`, `devices`, `areas`, `floors`, `labels`, `integrations`, `services`, `config`, `calendars`, `event_types`, `statistic_ids`, `error_log` |
+| Live tables | `states`, `entities`, `devices`, `areas`, `floors`, `labels`, `integrations`, `services`, `config`, `calendars`, `event_types`, `statistic_ids`, `persons`, `zones`, `energy_sources` |
+| System health | `repairs`, `traces` (recent automation and script runs), `backups`, `error_log` |
 | View | `entity_details`: states joined with every registry (area, floor, device, integration) |
 | Recorder | `history(entity_ids, ...)`, `statistics(statistic_ids, period := ...)`, `logbook(...)` |
+| Energy | `energy_usage(period := ...)`: grid import/export, solar, battery, gas, water and devices, with costs, from the energy dashboard configuration |
 | Live | `calendar_events(calendars, ...)`, `events(event_type := ..., duration_seconds := ...)` |
 | Scalars | `render_template(template)`, `entity_state(entity_id)`, `entity_attribute(entity_id, attribute)` |
-| Actions (`allow_writes`) | `call_service(domain, service, ...)`, `call_service_rows((SELECT ...))`, `fire_event(event_type, ...)` |
+| Actions (`allow_writes`) | `call_service(domain, service, ...)`, `call_service_rows((SELECT ...))`, `fire_event(event_type, ...)`, `COPY … TO 'statistic_id' (FORMAT 'home_assistant.statistics')` to backfill long-term statistics |
 
 Arguments that take entity ids accept one id, a comma-separated list, or globs such as
 `'sensor.*_temperature'`.

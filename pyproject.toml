@@ -12,7 +12,7 @@ dependencies = [
     # JWT verification that Orchard hosted mode (VGI_ORCHARD_HOSTED=1) needs.
     # SDK bumps go through the template (minor bumps can raise the protocol).
     "vgi-python[http,oauth]>=0.55.0,<0.56",
-    "websockets>=15,<17",
+    "websockets>=15,<18",
 ]
 
 [project.scripts]

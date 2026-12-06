@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 (2026-12-06)
+
+- Dependency updates:
+  - Bump the python group with 2 updates (#1)
+  - Bump the actions group with 4 updates (#2)
+
 ## 0.2.0 (2026-12-02)
 
 - `energy_sources` table and `energy_usage()` function: the energy dashboard's configuration
